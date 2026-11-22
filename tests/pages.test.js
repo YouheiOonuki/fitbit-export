@@ -167,7 +167,7 @@ function firstTwo(html) {
 
 test('使い方の最初の段落は答えの文、リンクはその次（日本語・英語。Q-1148、D912）', () => {
   assert.deepEqual(firstTwo(read('en/guide.html')), [
-    'To export your Fitbit data, open Google Takeout, select Google Health and download the .zip. This converter turns the zip into a CSV with one row per day (sleep, steps, resting heart rate and weight) that opens in Excel or Google Sheets.',
+    'To export Fitbit data, open Google Takeout, select Google Health and download the .zip. This converter turns the zip into a CSV with one row per day (sleep, steps, resting heart rate, weight) for Excel or Google Sheets.',
     '<a href="./">▶ Open the Fitbit Data to CSV Converter</a>']);
   assert.deepEqual(firstTwo(read('guide.html')), [
     'Fitbit のデータは、Google のデータ書き出し（takeout.google.com）で「Google Health」を選び、.zip で書き出します。その zip をこのツールで選ぶと、睡眠・歩数・安静時心拍数・体重を 1 日 1 行の CSV（Excel 用）にします。',
