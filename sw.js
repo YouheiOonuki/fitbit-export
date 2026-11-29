@@ -85,9 +85,12 @@ async function networkFirst(request, fromNetwork) {
     // オフライン: 下でキャッシュを探す
   }
   const cache = await caches.open(CACHE_NAME);
-  const cached = request.mode === 'navigate'
-    ? (await cache.match(request, { ignoreSearch: true })) || cache.match('./')
-    : await cache.match(request);
+  if (request.mode !== 'navigate') return (await cache.match(request)) || fromNetwork;
+  // ページ遷移はクエリを無視して探し、無ければ本体を返す。英語のページ（./en/ の下）は、英語の本体を取ってあればそちら
+  const inEn = new URL(request.url).pathname.startsWith(new URL('./en/', self.registration.scope).pathname);
+  const cached = (await cache.match(request, { ignoreSearch: true }))
+    || (inEn && await cache.match('./en/'))
+    || await cache.match('./');
   return cached || fromNetwork;
 }
 
