@@ -158,3 +158,23 @@ test('升目で期間を選ぶ（Q-559）: 日・英とも、升目と期間の�
   assert.match(m, /el\.from\.value = r\.from; el\.to\.value = r\.to;/);
   assert.match(m, /dispatchEvent\(new Event\('change'/);
 });
+
+// 型 A（yorozu-plans D912・Q-1148。形は Q-1142）: <main> の最初の段落は答えの文、「▶ …」のリンクの段落はその次
+function firstTwo(html) {
+  const main = html.slice(html.indexOf('<main'));
+  return [...main.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].slice(0, 2).map((m) => m[1]);
+}
+
+test('使い方の最初の段落は答えの文、リンクはその次（日本語・英語。Q-1148、D912）', () => {
+  assert.deepEqual(firstTwo(read('en/guide.html')), [
+    'To export Fitbit data, open Google Takeout, select Google Health and download the .zip. This converter turns the zip into a CSV with one row per day (sleep, steps, resting heart rate, weight) for Excel or Google Sheets.',
+    '<a href="./">▶ Open the Fitbit Data to CSV Converter</a>']);
+  assert.deepEqual(firstTwo(read('guide.html')), [
+    'Fitbit のデータは、Google のデータ書き出し（takeout.google.com）で「Google Health」を選び、.zip で書き出します。その zip をこのツールで選ぶと、睡眠・歩数・安静時心拍数・体重を 1 日 1 行の CSV（Excel 用）にします。',
+    '<a href="./">▶ Fitbit データ CSV 変換 を使う</a>']);
+  // 文に書いた 4 つの列が、日ごとの CSV に在る
+  const calc = read('calc.js');
+  for (const c of ["'minutes_asleep'", "'steps'", "'resting_heart_rate'", "'weight_kg'"]) assert.ok(calc.includes(c), c);
+  // 11-18 に消した時間ごとの問いは戻さない
+  assert.ok(!/hourly/i.test(firstTwo(read('en/guide.html'))[0]));
+});
