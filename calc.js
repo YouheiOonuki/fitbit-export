@@ -483,9 +483,9 @@
     if (b.year * 12 + b.month < a.year * 12 + a.month) { var t = a; a = b; b = t; }
     return { from: monthFirst(a.year, a.month), to: monthLast(b.year, b.month), pick: null };
   }
-  /** 期間の欄（空は端まで）がその月に掛かるか。欄が両方空なら掛からない（枠を出さない） */
+  /** 期間の欄（空は端まで）がその月に掛かるか。欄が両方空の時と、始めが終わりより後の時は掛からない（枠を出さない） */
   function monthInRange(year, month, from, to) {
-    if (!from && !to) return false;
+    if (!from && !to || from && to && from > to) return false;
     return (!from || monthLast(year, month) >= from) && (!to || monthFirst(year, month) <= to);
   }
   /** monthGrid の結果から、押せる月（どれかの項目に記録の在る月）を古い順に "YYYY-MM" で */
@@ -612,6 +612,21 @@
   }
 
   function inRange(d, from, to) { return (!from || d >= from) && (!to || d <= to); }
+  /**
+   * 期間（空は端まで）に入る日のまとめ。画面の結果の頭とダウンロードの名前が、同じこれを使う（toCsv・toMarkdownFiles と同じ inRange）
+   * @param {{days:object[], exercises:object[], summary:object}} result aggregate の返り
+   * @returns {{from:string, to:string, dayCount:number, counts:{steps:number, sleep:number, rhr:number, weight:number, exercise:number}, reversed:boolean}}
+   *   from・to は入れた日（空なら記録の端の日）。reversed は、入れた始めが入れた終わりより後
+   */
+  function rangeSummary(result, from, to) {
+    var s = result.summary, hit = function (r) { return inRange(r.date, from, to); }, days = result.days.filter(hit);
+    function count(k) { return days.filter(function (r) { return r[k] != null; }).length; }
+    return {
+      from: from || s.from, to: to || s.to, dayCount: days.length,
+      counts: { steps: count('steps'), sleep: count('sleepMin'), rhr: count('rhr'), weight: count('weight'), exercise: result.exercises.filter(hit).length },
+      reversed: !!(from && to && from > to),
+    };
+  }
   function csvCell(v) {
     if (v == null) return '';
     var s = Array.isArray(v) ? v.join(' / ') : String(v);
@@ -814,7 +829,7 @@
   var api = {
     parseUs: parseUs, parseIso: parseIso, parseOffset: parseOffset, parseCsv: parseCsv, isValidZone: isValidZone, zoneShifter: zoneShifter,
     classify: classify, newRaw: newRaw, parseInto: parseInto, importSources: importSources, aggregate: aggregate,
-    toCsv: toCsv, toMarkdownFiles: toMarkdownFiles, dayNote: dayNote, monthNote: monthNote, makeSample: makeSample,
+    rangeSummary: rangeSummary, toCsv: toCsv, toMarkdownFiles: toMarkdownFiles, dayNote: dayNote, monthNote: monthNote, makeSample: makeSample,
     weightIn: weightIn, DAILY_COLS: DAILY_COLS, EXERCISE_COLS: EXERCISE_COLS, monthGrid: monthGrid,
     pickMonth: pickMonth, monthInRange: monthInRange, gridMonths: gridMonths, moveMonth: moveMonth,
     dailyCols: dailyCols, NUM_KEYS: NUM_KEYS, scatterPoints: scatterPoints, scatterDefault: scatterDefault, axisTicks: axisTicks,

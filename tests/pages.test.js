@@ -178,3 +178,23 @@ test('使い方の最初の段落は答えの文、リンクはその次（日�
   // 11-18 に消した時間ごとの問いは戻さない
   assert.ok(!/hourly/i.test(firstTwo(read('en/guide.html'))[0]));
 });
+
+test('期間を入れた時の結果（Q-2379）: 欄の change で頭を出し直し、ファイル名も同じ rangeSummary から。日英に 0 日・逆の期間・全体の文', () => {
+  const m = read('main.js');
+  assert.match(m, /\[el\.from, el\.to\]\.forEach\([^\n]*if \(state\.res\) renderHead\(\);/);
+  assert.equal((m.match(/C\.rangeSummary\(state\.res, o\.from, o\.to\)/g) || []).length, 2);
+  const s = { from: '2026-08-01', to: '2026-09-19' };
+  assert.equal(TEXT.ja.whole('50', s), '読んだ全体: 50 日分　2026-08-01〜2026-09-19');
+  assert.equal(TEXT.en.whole('50', s), 'All records read: 50 days, 2026-08-01 to 2026-09-19');
+  assert.equal(TEXT.en.whole('1', s), 'All records read: 1 day, 2026-08-01 to 2026-09-19');
+  for (const l of ['ja', 'en']) assert.ok(TEXT[l].emptyRange && TEXT[l].reversedRange && TEXT[l].emptyRange !== TEXT[l].reversedRange, l);
+});
+
+test('結果の範囲の文: 狭い期間で、かっこに出す項目が無い時・運動だけの時も崩れない（Q-2379）', () => {
+  const s = { from: '2026-09-01', to: '2026-09-02' };
+  assert.equal(TEXT.ja.range(s, ['歩数 2', '睡眠 1'], '1'), '2026-09-01〜2026-09-02（歩数 2・睡眠 1 日、運動 1 回）');
+  assert.equal(TEXT.ja.range(s, [], ''), '2026-09-01〜2026-09-02');
+  assert.equal(TEXT.ja.range(s, [], '1'), '2026-09-01〜2026-09-02（運動 1 回）');
+  assert.equal(TEXT.en.range(s, [], ''), '2026-09-01 to 2026-09-02');
+  assert.equal(TEXT.en.range(s, [], '2'), '2026-09-01 to 2026-09-02 (2 exercise sessions)');
+});

@@ -544,3 +544,42 @@ test('yearMonthDefault: 平均の在る月のいちばん多い項目。同じ�
   const g = C.yearMonthAvg(yoyDays());
   assert.equal(g.years[g.years.length - 1].year, 2027);
 });
+
+// ---------- 期間を入れた時の結果の頭（Q-2379） ----------
+test('rangeSummary: 日数・範囲・項目の日数が、落とす CSV・Markdown と同じ（なし・両方・始めだけ・終わりだけ・記録の外にはみ出す）', async () => {
+  const res = await load(C.makeSample());
+  for (const [from, to, n, a, b] of [
+    [null, null, 50, '2026-08-01', '2026-09-19'],
+    ['2026-09-01', '2026-09-10', 10, '2026-09-01', '2026-09-10'],
+    ['2026-09-01', null, 19, '2026-09-01', '2026-09-19'],
+    [null, '2026-08-05', 5, '2026-08-01', '2026-08-05'],
+    ['2026-09-10', '2026-09-10', 1, '2026-09-10', '2026-09-10'],
+    ['2026-09-15', '2026-10-31', 5, '2026-09-15', '2026-10-31'],
+  ]) {
+    const h = C.rangeSummary(res, from, to), o = { from, to, lang: 'en' }, at = from + '〜' + to;
+    assert.deepEqual([h.dayCount, h.from, h.to, h.reversed], [n, a, b, false], at);
+    const [head, ...rows] = C.toCsv(res, 'daily', o).trimEnd().split('\r\n').map((l) => l.split(','));
+    assert.equal(rows.length, n, at);
+    assert.equal(C.toMarkdownFiles(res, o).length, n, at);
+    assert.equal(C.toCsv(res, 'exercise', o).trimEnd().split('\r\n').length - 1, h.counts.exercise, at);
+    for (const [k, col] of [['steps', 'steps'], ['sleep', 'minutes_asleep'], ['rhr', 'resting_heart_rate'], ['weight', 'weight_kg']]) {
+      assert.equal(rows.filter((r) => r[head.indexOf(col)] !== '').length, h.counts[k], at + ' ' + k);
+    }
+  }
+  // 期間なしは、読んだ全体のまとめと同じ
+  const all = C.rangeSummary(res, null, null);
+  for (const k of Object.keys(all.counts)) assert.equal(all.counts[k], res.summary.counts[k], k);
+});
+
+test('rangeSummary: 期間に当たる日が 0（記録の前・後）と、始めが終わりより後', async () => {
+  const res = await load(C.makeSample());
+  for (const [from, to, reversed] of [
+    ['2025-01-01', '2025-01-31', false], ['2027-01-01', null, false], [null, '2025-12-31', false], ['2026-09-10', '2026-09-01', true],
+  ]) {
+    const h = C.rangeSummary(res, from, to);
+    assert.deepEqual([h.dayCount, h.reversed], [0, reversed], from + '〜' + to);
+    assert.ok(Object.values(h.counts).every((n) => n === 0));
+    assert.equal(C.toMarkdownFiles(res, { from, to }).length, 0);
+    if (reversed) assert.equal(C.monthInRange(2026, 9, from, to), false);   // 同じ月の中の逆でも、升目に枠を出さない
+  }
+});
