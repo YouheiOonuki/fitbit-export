@@ -418,6 +418,27 @@
   }
 
   // --- 結果を出す ---
+  // 結果の頭（日数・範囲・ダウンロードのボタン）と、期間を入れた時の「読んだ全体」。期間の欄を変えたらここだけやり直す
+  var whole = document.createElement('p');   // 内訳の表の上（幅が狭ければ折り返す）
+  whole.className = 'grid-caption'; whole.hidden = true;
+  el.detailTable.parentNode.before(whole);
+  function renderHead() {
+    var s = state.res.summary, o = outOpts();
+    whole.hidden = !s.dayCount || !(o.from || o.to);
+    if (!s.dayCount) {
+      text(el.result, '—');
+      text(el.sub, T.noRecords);
+      el.dlRow.hidden = true;
+      return;
+    }
+    var h = C.rangeSummary(state.res, o.from, o.to), parts = [];
+    ['steps', 'sleep', 'rhr', 'weight'].forEach(function (k) { if (h.counts[k]) parts.push(T.part[k] + ' ' + fmt(h.counts[k])); });
+    text(el.result, T.days(fmt(h.dayCount)));
+    text(el.sub, h.reversed ? T.reversedRange : !h.dayCount ? T.emptyRange : T.range(h, parts, h.counts.exercise ? fmt(h.counts.exercise) : ''));
+    el.dlRow.hidden = !h.dayCount;
+    $('dl-ex').hidden = !h.counts.exercise;
+    text(whole, T.whole(fmt(s.dayCount), s));
+  }
 
   function render() {
     var r = state.res, s = r.summary;
@@ -425,18 +446,6 @@
     renderGrid(r.days);
     renderScatter(r.days);
     renderYoy(r.days);
-    if (!s.dayCount) {
-      text(el.result, '—');
-      text(el.sub, T.noRecords);
-      el.dlRow.hidden = true;
-    } else {
-      text(el.result, T.days(fmt(s.dayCount)));
-      var parts = [];
-      ['steps', 'sleep', 'rhr', 'weight'].forEach(function (k) { if (s.counts[k]) parts.push(T.part[k] + ' ' + fmt(s.counts[k])); });
-      text(el.sub, T.range(s, parts, s.counts.exercise ? fmt(s.counts.exercise) : ''));
-      el.dlRow.hidden = false;
-      $('dl-ex').hidden = !s.counts.exercise;
-    }
 
     // 項目ごとの日数と、使ったファイル
     var f = s.files, src = s.sources, I = T.items;
@@ -451,6 +460,7 @@
       [I.weight, s.counts.weight, [fl('weight-json'), f['weight-csv'] && 'weight.csv']],
       [I.exercise, s.counts.exercise, [fl('exercise-json')]],
     ].forEach(function (x) { el.detailTable.appendChild(row('td', [x[0], fmt(x[1]), x[2].filter(Boolean).join(T.listSep) || '—'])); });
+    renderHead();
 
     // 注意
     el.notes.innerHTML = '';
@@ -509,6 +519,7 @@
   function run(makeSources) {
     if (state.busy) return;
     state.busy = true;
+    state.raw = state.res = null;   // 読み込み中・失敗の後に期間を変えても、前の結果を出さない
     state.errors = []; state.skipped = 0; state.sx = state.sy = state.sel = null; state.yk = state.yy = state.ym = null; state.mp = state.mf = null;
     text(el.result, T.reading); text(el.sub, '');
     el.dlRow.hidden = true;
@@ -572,8 +583,8 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
   function stem(kind) {
-    var o = outOpts(), s = state.res.summary;
-    return 'fitbit-' + kind + '_' + (o.from || s.from) + '_' + (o.to || s.to);
+    var o = outOpts(), h = C.rangeSummary(state.res, o.from, o.to);
+    return 'fitbit-' + kind + '_' + h.from + '_' + h.to;
   }
   $('dl-csv').addEventListener('click', function () {
     if (state.res) save(stem('daily') + '.csv', new Blob([C.toCsv(state.res, 'daily', outOpts())], { type: 'text/csv' }));
@@ -582,14 +593,12 @@
     if (state.res) save(stem('exercise') + '.csv', new Blob([C.toCsv(state.res, 'exercise', outOpts())], { type: 'text/csv' }));
   });
   $('dl-md').addEventListener('click', function () {
-    if (!state.res) return;
-    var files = C.toMarkdownFiles(state.res, outOpts());
-    if (!files.length) { text(el.sub, T.emptyRange); return; }
-    save(stem('markdown') + '.zip', new Blob([Z.makeZip(files)], { type: 'application/zip' }));
+    if (state.res) save(stem('markdown') + '.zip', new Blob([Z.makeZip(C.toMarkdownFiles(state.res, outOpts()))], { type: 'application/zip' }));
   });
 
   // --- 設定 ---
   [el.bom, el.lang, el.mdUnit, el.from, el.to].forEach(function (x) { x.addEventListener('change', syncSummary); });
+  [el.from, el.to].forEach(function (x) { x.addEventListener('change', function () { if (state.res) renderHead(); }); });
   if (el.wout) {
     // 既定: 端末の地域が米国なら lb、それ以外は kg（Fitbit のアプリの既定の表示に近い方。画面で変えられる）
     try { if (/-US$/i.test(navigator.language || '')) el.wout.value = 'lb'; } catch (e) { /* 既定の kg のまま */ }
