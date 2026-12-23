@@ -10,7 +10,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'fitbit-export-';
-const CACHE_NAME   = `${CACHE_PREFIX}v7`; // キャッシュする中身の構成を変えたら上げる（v2: 英語のページと text.js、v3: 共通の部品 yorozu-common v1、v4: 削除の告知と使い方の直し、v5: 英語の使い方から 1 文を外す、v6: 2 つの項目を点で並べる図、v7: zip.js を ai-log と同じ 1 本に）
+const CACHE_NAME   = `${CACHE_PREFIX}v8`; // キャッシュする中身の構成を変えたら上げる（v2: 英語のページと text.js、v3: 共通の部品 yorozu-common v1、v4: 削除の告知と使い方の直し、v5: 英語の使い方から 1 文を外す、v6: 2 つの項目を点で並べる図、v7: zip.js を ai-log と同じ 1 本に）
 
 /** 初回インストール時に取得しておくファイル */
 const PRECACHE_URLS = [
@@ -21,6 +21,8 @@ const PRECACHE_URLS = [
   './en/index.html',
   './en/guide.html',
   './style.css',
+  './skin-v3.css',
+  './screen-v3.js',
   './constants.js',
   './text.js',
   './calc.js',

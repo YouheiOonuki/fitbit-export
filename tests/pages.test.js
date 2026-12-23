@@ -59,9 +59,9 @@ test('hreflang: 日英の対が両方向に同じ 3 行（ja・en・x-default＝
 
 test('日英の切り替えリンク（hreflang と lang つき）', () => {
   assert.ok(read('index.html').includes('<a href="./en/" hreflang="en" lang="en">English</a>'));
-  assert.ok(read('guide.html').includes('<a href="./en/guide.html" hreflang="en" lang="en">English</a>'));
+  assert.ok(read('guide.html').includes('<a class="v3-lang" href="./en/guide.html" lang="en" hreflang="en">English</a>'));
   assert.ok(read('en/index.html').includes('<a href="../" hreflang="ja" lang="ja">日本語</a>'));
-  assert.ok(read('en/guide.html').includes('<a href="../guide.html" hreflang="ja" lang="ja">日本語</a>'));
+  assert.ok(read('en/guide.html').includes('<a class="v3-lang" href="../guide.html" lang="ja" hreflang="ja">日本語</a>'));
 });
 
 test('英語のページのホームは英語のトップ（/en/）、共通ページも英語版', () => {
@@ -159,7 +159,7 @@ test('マスで期間を選ぶ（Q-559）: 日・英とも、マスと期間の�
   assert.match(m, /dispatchEvent\(new Event\('change'/);
 });
 
-// 型 A（yorozu-plans D912・Q-1148。形は Q-1142）: <main> の最初の段落は答えの文、「▶ …」のリンクの段落はその次
+// 型 A（yorozu-plans D912・Q-1148。形は Q-1142）: <main> の最初の段落は答えの文、「…」のリンクの段落はその次
 function firstTwo(html) {
   const main = html.slice(html.indexOf('<main'));
   return [...main.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].slice(0, 2).map((m) => m[1]);
@@ -168,10 +168,10 @@ function firstTwo(html) {
 test('使い方の最初の段落は答えの文、リンクはその次（日本語・英語。Q-1148、D912）', () => {
   assert.deepEqual(firstTwo(read('en/guide.html')), [
     'To export Fitbit data, open Google Takeout, select Google Health and download the .zip. This converter turns the zip into a CSV with one row per day (sleep, steps, resting heart rate, weight) for Excel or Google Sheets.',
-    '<a href="./">▶ Open the Fitbit Data to CSV Converter</a>']);
+    '<a href="./">Open the Fitbit Data to CSV Converter</a>']);
   assert.deepEqual(firstTwo(read('guide.html')), [
     'Fitbit のデータは、Google のデータ書き出し（takeout.google.com）で「Google Health」を選び、.zip で書き出します。その zip をこのツールで選ぶと、睡眠・歩数・安静時心拍数・体重を 1 日 1 行の CSV（Excel 用）にします。',
-    '<a href="./">▶ Fitbit データ CSV 変換 を使う</a>']);
+    '<a href="./">Fitbit データ CSV 変換 を使う</a>']);
   // 文に書いた 4 つの列が、日ごとの CSV に在る
   const calc = read('calc.js');
   for (const c of ["'minutes_asleep'", "'steps'", "'resting_heart_rate'", "'weight_kg'"]) assert.ok(calc.includes(c), c);
