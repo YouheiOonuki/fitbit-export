@@ -16,7 +16,7 @@
   };
   // sx・sy: 図の横と縦の列（null なら記録から決まる既定）。sel: 図で選んだ日の日付
   // yk・yy・ym: 年を重ねた図の項目・濃くする年（null なら記録から決まる既定）・選んだ月（1〜12。null なら選んでいない）
-  // mp: 升目で先に押した月（{year, month}。まだなら null）。mf: 升目のフォーカスの止まりの月（"YYYY-MM"）
+  // mp: マスで先に押した月（{year, month}。まだなら null）。mf: マスのフォーカスの止まりの月（"YYYY-MM"）
   var state = { raw: null, res: null, errors: [], skipped: 0, busy: false, sx: null, sy: null, sel: null, yk: null, yy: null, ym: null, mp: null, mf: null };
 
   // --- タイムゾーンの選択肢（既定はこの端末の設定） ---
@@ -44,7 +44,7 @@
     YorozuScreen.detailsSummary({ 'opt-out': T.outState(outOpts()), 'opt-time': T.timeState(el.tz.value, el.wunit.value) });
   }
 
-  // --- 項目 × 月の升目（図。数は升ごとの aria-label。並びは calc.js の monthGrid） ---
+  // --- 項目 × 月のマス（図。数は升ごとの aria-label。並びは calc.js の monthGrid） ---
   var SVG = 'http://www.w3.org/2000/svg';
   var G = { label: 64, pitch: 22, size: 18, head: 18 };   // 行の名前の幅・升の間隔・升の大きさ・月の行の高さ（viewBox の単位）
   function svgEl(tag, attrs, parent) {
@@ -71,7 +71,7 @@
       svgEl('circle', { cx: x + s / 2, cy: y + s / 2, r: 2.5, 'class': 'g-dot' }, parent);
     }
   }
-  // 升目は書き出しの期間で絞る前の日々から描く（選んだ後も、ほかの月が見えている）。月の列を押すと期間の欄に入る（Q-559。値は calc.js の pickMonth）
+  // マスは書き出しの期間で絞る前の日々から描く（選んだ後も、ほかの月が見えている）。月の列を押すと期間の欄に入る（Q-559。値は calc.js の pickMonth）
   var grid = { keys: [], hits: {}, frames: [] };   // 押せる月・月ごとの押す所・年ごとの枠
   function renderGrid(days) {
     var g = C.monthGrid(days), GT = T.grid;
@@ -99,7 +99,7 @@
       });
       // 選んだ期間の枠（年に 1 つ。掛かる月の列を囲む。3 px は CSS の vector-effect で画面の px）
       grid.frames.push({ year: yr.year, months: yr.months.map(function (mo) { return mo ? mo.month : null; }), rect: svgEl('rect', { y: G.head - 2, height: g.items.length * G.pitch, rx: 3, 'class': 'g-range', visibility: 'hidden' }, svg) });
-      // 月の列の押す所（記録の在る月だけ）。名前は年と月の字（aria-labelledby）。フォーカスの止まりは升目全体で 1 つ
+      // 月の列の押す所（記録の在る月だけ）。名前は年と月の字（aria-labelledby）。フォーカスの止まりはマス全体で 1 つ
       yr.months.forEach(function (mo, j) {
         if (!mo) return;
         var key = yr.year + '-' + (mo.month < 10 ? '0' : '') + mo.month;
@@ -167,7 +167,7 @@
     e.preventDefault();
     focusMonth(C.moveMonth(grid.keys, k, dir));
   });
-  // 欄に手で入れたら、升目の 1 つ目からやり直す
+  // 欄に手で入れたら、マスの 1 つ目からやり直す
   [el.from, el.to].forEach(function (x) { x.addEventListener('change', function () { if (!pressing) state.mp = null; paintRange(); }); });
 
   // --- 2 つの列を 1 日 1 点で並べる図（Q-426。点の並びと既定の列は calc.js の scatterPoints・scatterDefault） ---

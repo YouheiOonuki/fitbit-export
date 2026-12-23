@@ -261,7 +261,7 @@ test('体重の出力の単位（英語の画面で選ぶ）: lb は丸める前
   assert.match(month, /\| 2026-01-11 \| 1,500 \| 6:20 \| 81 \| 58 \| 154\.3 \|/);
 });
 
-// 項目 × 月の升目（Q-317）。days は aggregate の days と同じ形（値の無い項目はキーが無い）
+// 項目 × 月のマス（Q-317）。days は aggregate の days と同じ形（値の無い項目はキーが無い）
 function daysOf(from, n, fill) {
   const out = [], t0 = Date.parse(from + 'T00:00:00Z');
   for (let i = 0; i < n; i++) out.push(Object.assign({ date: new Date(t0 + i * 86400000).toISOString().slice(0, 10) }, fill(i)));
@@ -335,7 +335,7 @@ test('monthGrid: 見本のデータで、升の日数が項目ごとの日数と
   assert.equal(sum('exercise'), res.days.filter((d) => d.exCount).length);
 });
 
-// ---------- 升目の月を押して書き出す期間を選ぶ（Q-559） ----------
+// ---------- マスの月を押して書き出す期間を選ぶ（Q-559） ----------
 /** 月を順に押した後の期間の欄（画面の pressMonth と同じく、返りの pick を次へ渡す） */
 function press(...ms) {
   let pick = null, r = null;
@@ -580,6 +580,6 @@ test('rangeSummary: 期間に当たる日が 0（記録の前・後）と、始�
     assert.deepEqual([h.dayCount, h.reversed], [0, reversed], from + '〜' + to);
     assert.ok(Object.values(h.counts).every((n) => n === 0));
     assert.equal(C.toMarkdownFiles(res, { from, to }).length, 0);
-    if (reversed) assert.equal(C.monthInRange(2026, 9, from, to), false);   // 同じ月の中の逆でも、升目に枠を出さない
+    if (reversed) assert.equal(C.monthInRange(2026, 9, from, to), false);   // 同じ月の中の逆でも、マスに枠を出さない
   }
 });
