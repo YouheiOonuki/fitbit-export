@@ -62,23 +62,23 @@
   <link rel="manifest" href="/fitbit-export/manifest.webmanifest">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
 </head>
 <body>
 
-  <header>
-    <p class="lang-switch no-print"><a href="../guide.html" hreflang="ja" lang="ja">日本語</a></p>
-    <div class="app-header">
-      <h1>How to Export Fitbit Data to CSV</h1>
-      <p class="subtitle">What this page covers: getting your data out of Google Takeout, what the converter reads, and common questions.</p>
-      <p class="tm">Unofficial. Not affiliated with Fitbit or Google.</p>
-    </div>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../en/">yorozu-craft</a>
+    <a class="v3-lang" href="../guide.html" lang="ja" hreflang="ja">日本語</a>
   </header>
 
-  <main class="app-main">
+  <main class="v3-read">
 
+    <h1>How to Export Fitbit Data to CSV</h1>
     <p class="card">To export Fitbit data, open Google Takeout, select Google Health and download the .zip. This converter turns the zip into a CSV with one row per day (sleep, steps, resting heart rate, weight) for Excel or Google Sheets.</p>
 
-    <p class="card" style="text-align:center"><a href="./">▶ Open the Fitbit Data to CSV Converter</a></p>
+    <p class="card"><a href="./">Open the Fitbit Data to CSV Converter</a></p>
+    <p class="tm">Unofficial. Not affiliated with Fitbit or Google.</p>
+    <p class="subtitle">What this page covers: <a href="#export">getting your data out of Google Takeout</a>, <a href="#time">what the converter reads</a>, and <a href="#faq">common questions</a>.</p>
 
     <article class="card content" id="howto">
       <h2>How to use</h2>
@@ -181,7 +181,7 @@
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="Footer">
       <ul>
         <li><a href="../../en/">yorozu-craft (English)</a></li>
