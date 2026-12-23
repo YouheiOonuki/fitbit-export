@@ -59,7 +59,7 @@
       previewCaption: '直近 7 日（アプリの値と見比べてください）',
       previewHead: function () { return ['日付', '歩数', '睡眠', 'スコア', '心拍', '体重']; },
       previewDate: function (d) { return d.slice(5); },
-      // 項目 × 月の升目（Q-317）。short は図の行の名前、full は升の aria-label
+      // 項目 × 月のマス（Q-317）。short は図の行の名前、full は升の aria-label
       grid: {
         caption: '月ごとの記録',
         short: { sleep: '睡眠', score: 'スコア', steps: '歩数', rhr: '心拍', weight: '体重', exercise: '運動' },

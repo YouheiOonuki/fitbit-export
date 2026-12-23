@@ -422,7 +422,7 @@
     return info;
   }
 
-  // ---------- 項目 × 月の升目（画面の図。Q-317） ----------
+  // ---------- 項目 × 月のマス（画面の図。Q-317） ----------
   // [項目, 日ごとの行で値を見るキー]。並びは画面の行の順
   var GRID_ITEMS = [['sleep', 'sleepMin'], ['score', 'score'], ['steps', 'steps'], ['rhr', 'rhr'], ['weight', 'weight'], ['exercise', 'exCount']];
   function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
@@ -467,7 +467,7 @@
     return { items: items, years: years };
   }
 
-  // ---------- 升目の月を押して書き出す期間を選ぶ（Q-559）。値を持つのは期間の欄（#from・#to）だけで、ここは欄に入れる値を出す ----------
+  // ---------- マスの月を押して書き出す期間を選ぶ（Q-559）。値を持つのは期間の欄（#from・#to）だけで、ここは欄に入れる値を出す ----------
   function monthKey(y, m) { return y + '-' + pad(m); }
   function monthFirst(y, m) { return monthKey(y, m) + '-01'; }
   function monthLast(y, m) { return monthKey(y, m) + '-' + pad(daysInMonth(y, m)); }
@@ -499,7 +499,7 @@
     return out;
   }
   /**
-   * 升目の中のフォーカスの動き。← → は前・次の押せる月（年をまたぐ）、↑ ↓ は前・次の年のうち同じ月を押せるいちばん近い年。無ければ動かない
+   * マスの中のフォーカスの動き。← → は前・次の押せる月（年をまたぐ）、↑ ↓ は前・次の年のうち同じ月を押せるいちばん近い年。無ければ動かない
    * @param {string[]} keys gridMonths の返り
    * @param {string} cur 今の月 "YYYY-MM"
    * @param {'left'|'right'|'up'|'down'} dir
@@ -772,7 +772,7 @@
 
   // ---------- 見本（架空のデータ） ----------
   /**
-   * 書き出しと同じ名前・形の架空のファイルを作る（画面の「見本で試す」とテストで使う。実在の人のデータではない）
+   * 書き出しと同じ名前・形の架空のファイルを作る（画面の「サンプルで試す」とテストで使う。実在の人のデータではない）
    * 日本時間で 2026-08-01〜2026-09-19 の 50 日分。歩数と運動の時刻は UTC で書く（本物の書き出しの扱いに合わせる）
    * 体重はポンド（150 lb 前後 ≒ 68 kg）
    */
