@@ -397,8 +397,8 @@ html .v3-make .v3-set select.wide { width: 100%; max-width: none; height: 56px; 
 }
 /* 暗い表示: 墨の面が、ページの地に溶けない色 */
 @media screen and (prefers-color-scheme: dark) { html:not([data-field]):has(.v3-make) { --field: #323d45; } }
-/* 紙に出す物（body の直下の .print-area）は、皮を替えても字体・行の高さを変えない（見出しの太さは、各ページの css が .print-area の中で持つ） */
-html body > .print-area { --lh-body: 1.7; --lh-tight: 1.4; font: 400 1rem/1.7 "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; font-variant-numeric: tabular-nums; word-break: normal; overflow-wrap: normal; }
+/* この形のページの、紙に出す物（body の直下の .print-area）は、皮を替えても字体・行の高さを変えない（見出しの太さは、各ページの css が .print-area の中で持つ） */
+html body:has(> .v3-make) > .print-area { --lh-body: 1.7; --lh-tight: 1.4; font: 400 1rem/1.7 "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; font-variant-numeric: tabular-nums; word-break: normal; overflow-wrap: normal; }
 @media screen and (min-width: 800px) {
   .v3-make { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
   .v3-make > form { display: contents; }
