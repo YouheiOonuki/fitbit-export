@@ -79,6 +79,8 @@ test('キーボードで「サンプルで試す」を押した後、フォー�
 test('狭い幅で、直近 7 日と読んだファイルの表が枠からはみ出さない（日英・390 と 320）', PW, async () => {
   for (const url of ['/', '/en/']) for (const width of [390, 320]) await withPage(async (page) => {
     await page.click('#try-sample'); await page.waitForSelector('#preview tr');
+    // 6 つの値がそろい、桁がいちばん多い日でも入る
+    await page.evaluate(() => [...document.querySelectorAll('#preview tr')].slice(1).forEach((r) => ['12-28', '23,456', '10:45', '88', '58', '165.6'].forEach((t, i) => { r.children[i].textContent = t; })));
     for (const id of ['preview', 'detail-table']) {
       const [w, box] = await page.evaluate((x) => { const e = document.getElementById(x).parentNode; return [e.scrollWidth, e.clientWidth]; }, id);
       assert.ok(box > 0 && w <= box, [url, width, id, w, box].join());
