@@ -58,9 +58,9 @@ test('hreflang: 日英の対が両方向に同じ 3 行（ja・en・x-default＝
 });
 
 test('日英の切り替えリンク（hreflang と lang つき）', () => {
-  assert.ok(read('index.html').includes('<a href="./en/" hreflang="en" lang="en">English</a>'));
+  assert.ok(read('index.html').includes('<a class="v3-lang" href="./en/" lang="en" hreflang="en">English</a>'));
   assert.ok(read('guide.html').includes('<a class="v3-lang" href="./en/guide.html" lang="en" hreflang="en">English</a>'));
-  assert.ok(read('en/index.html').includes('<a href="../" hreflang="ja" lang="ja">日本語</a>'));
+  assert.ok(read('en/index.html').includes('<a class="v3-lang" href="../" lang="ja" hreflang="ja">日本語</a>'));
   assert.ok(read('en/guide.html').includes('<a class="v3-lang" href="../guide.html" lang="ja" hreflang="ja">日本語</a>'));
 });
 
@@ -95,7 +95,8 @@ test('英語の画面に日本語を残さない（切り替えリンクの「�
 });
 
 test('日英で同じ部品（id）を持つ（main.js を共有するため）', () => {
-  const ids = (s) => new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  // 頭の探す窓（.yt-search）は日本語のページだけに在り、main.js は使わない
+  const ids = (s) => new Set([...s.replace(/<header class="v3-head">[\s\S]*?<\/header>/, '').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   const ja = ids(read('index.html')), en = ids(read('en/index.html'));
   for (const id of ja) assert.ok(en.has(id), id);
   assert.ok(en.has('wout'));

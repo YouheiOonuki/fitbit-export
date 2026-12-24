@@ -22,7 +22,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -46,126 +46,151 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
 </head>
 <body>
 
-  <header>
-    <p class="lang-switch no-print"><a href="../" hreflang="ja" lang="ja">日本語</a></p>
-    <div class="app-header">
-      <h1>Fitbit Data to CSV Converter</h1>
-      <p class="subtitle">Turn your Google Takeout zip into one row per day. Your files never leave this browser.</p>
-      <!-- 商標（REVIEW C7 R9） -->
-      <p class="tm">Unofficial. Not affiliated with Fitbit or Google.</p>
-    </div>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../en/">yorozu-craft</a>
+    <a class="v3-lang" href="../" lang="ja" hreflang="ja">日本語</a>
   </header>
 
-  <!-- 日本語版（../index.html）と同じ骨組み・同じ id。文は text.js の en。ファイルも設定も保存しない -->
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと保存する（SCREEN.md 1.1「v3 の頁」）。選ぶ前は出さない -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">Download</b></button>
+  </div>
 
-    <fieldset class="card req" id="drop">
-      <legend>Your export</legend>
-      <div class="dropzone" id="dropzone">
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="pick-zip">Choose zip</button>
-          <button type="button" class="btn" id="pick-dir">Choose unzipped folder</button>
-        </div>
-        <label class="hint" for="file-zip">The Google Takeout .zip (Google Health). Split into parts? Select them all.</label>
-        <p class="small"><button type="button" class="linkbtn" id="try-sample">Try it with sample data (fictional)</button></p>
+  <!-- 「ファイルを受けて作る」形（yorozu-plans DESIGN.md 4.2）: 面（出来上がる物の 1 行・主のボタン 1 つ）→ 保存する形と選んだファイル → 見本 → 折りたたみの設定 → 図。
+       日本語版（../index.html）と同じ骨組み・同じ id。文は text.js の en。ファイルも設定も保存しない -->
+  <main class="v3-make is-empty" id="main">
+
+    <h1>Fitbit Data to CSV Converter</h1>
+
+    <!-- 面: 選ぶ前は出来上がる物、選んだ後は日数。ボタンは「Choose zip」が「Download」に替わる -->
+    <section class="card v3-out" id="result-card" tabindex="-1" aria-label="Result">
+      <!-- 商標（REVIEW C7 R9）: 名前の近くに 1 文 -->
+      <p class="tm">Unofficial. Not affiliated with Fitbit or Google.</p>
+      <div class="v3-say2" aria-live="polite">
+        <p class="v3-made" id="result" data-len="m">A CSV with one row per day</p>
+        <p class="v3-by" id="result-sub">Your files never leave this browser</p>
       </div>
+      <button type="button" class="btn-primary no-print" id="go">Choose zip</button>
       <input type="file" id="file-zip" accept=".zip,.json,.csv,application/zip" multiple hidden>
       <input type="file" id="file-dir" webkitdirectory multiple hidden>
-    </fieldset>
+    </section>
 
-    <section class="card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">Result</h2>
-      <div id="result-main" aria-live="polite">
-        <p class="result-num" id="result">—</p>
-        <p class="result-sub" id="result-sub"></p>
+    <div class="v3-set">
+      <!-- 保存する形（選んだ後だけ） -->
+      <div class="seg no-print" id="kind" role="radiogroup" aria-label="Format" hidden>
+        <label><input type="radio" name="kind" value="daily" checked> CSV</label>
+        <label><input type="radio" name="kind" value="markdown"> Markdown</label>
+        <label id="kind-ex"><input type="radio" name="kind" value="exercise"> Exercise list</label>
       </div>
-      <!-- 項目 × 月のマス（main.js が SVG を描く。Q-317） -->
-      <div class="grid" id="grid" hidden></div>
-      <!-- 2 つの列を 1 日 1 点で並べる図（main.js が押す所と SVG を描く。Q-426） -->
-      <div class="scatter" id="scatter" hidden></div>
-      <div class="scatter yoy" id="yoy" hidden></div>
-      <div class="btn-row no-print" id="dl-row" hidden>
-        <button type="button" class="btn btn-primary" id="dl-csv">Download CSV</button>
-        <button type="button" class="btn" id="dl-md">Download Markdown (zip)</button>
-        <button type="button" class="btn" id="dl-ex">Exercise list (CSV)</button>
+      <!-- 選ぶ前: 落とす場所（ドロップはページのどこでも受ける）。選んだ後: 選んだファイル -->
+      <label class="drop" id="drop" for="file-zip">The Google Takeout .zip (Google Health). Split into parts? Select them all.</label>
+      <div id="chosen" hidden>
+        <h2 id="files-h">Your export</h2>
+        <ul class="files" id="files" aria-labelledby="files-h"></ul>
       </div>
-      <details class="rels" id="detail" hidden>
+      <div class="picks no-print">
+        <button type="button" class="btn" id="pick-zip" hidden>Choose zip</button>
+        <button type="button" class="btn" id="pick-dir">Choose unzipped folder</button>
+        <button type="button" class="linkbtn" id="try-sample">Try it with sample data (fictional)</button>
+      </div>
+    </div>
+
+    <!-- 出来上がりの見本（選んだ後だけ）: 直近 7 日の値・項目ごとの日数 -->
+    <section class="card v3-sample" id="sample" aria-label="Preview" hidden>
+      <details class="v3-opt" id="detail" open>
         <summary>Details (days per item, notes, last 7 days)</summary>
+        <div class="table-wrap"><table class="mini" id="preview"></table></div>
         <div class="table-wrap"><table class="mini" id="detail-table"></table></div>
         <ul class="notes" id="notes"></ul>
-        <div class="table-wrap"><table class="mini" id="preview"></table></div>
       </details>
       <!-- data-keep: 値の出どころ（書き出しの記録をまとめたもので、アプリの表示と違うことがある）。D117 の目安と同じ役目 -->
       <p class="small" data-keep>Values are totals of the records in your export. If they differ from the app, see <a href="./guide.html#time">the guide</a>.</p>
     </section>
 
-    <div class="opts">
-      <details class="card opt" id="opt-out">
-        <summary>Output: <span class="opt-state">Excel-ready · kg · one file per day</span></summary>
-        <div class="field">
-          <label for="wout">Weight unit</label>
-          <select id="wout">
-            <option value="kg" selected>Kilograms (kg)</option>
-            <option value="lb">Pounds (lb)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="check"><input type="checkbox" id="bom" checked> Add a BOM so Excel opens the CSV as UTF-8</label>
-        </div>
-        <div class="field">
-          <label for="lang">Column names</label>
-          <select id="lang">
-            <option value="en" selected>English (date, steps …)</option>
-            <option value="ja">Japanese</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="md-unit">Markdown files</label>
-          <select id="md-unit">
-            <option value="day" selected>One file per day (with frontmatter)</option>
-            <option value="month">One file per month (table)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="from">Date range (leave empty for all)</label>
-          <div class="range"><input type="date" id="from" aria-label="Start date"> to <input type="date" id="to" aria-label="End date"></div>
-        </div>
-      </details>
-      <details class="card opt" id="opt-time">
-        <summary>Time zone and units: <span class="opt-state">—</span></summary>
-        <div class="field">
-          <label for="tz">Time zone for splitting days</label>
-          <p class="hint">Step and exercise times are recorded in UTC.</p>
-          <select id="tz"></select>
-        </div>
-        <div class="field">
-          <label for="wunit">Unit in weight-YYYY-MM-DD.json</label>
-          <select id="wunit">
-            <option value="auto" selected>Auto (usually pounds)</option>
-            <option value="lb">Pounds (lb)</option>
-            <option value="kg">Kilograms (kg)</option>
-          </select>
-        </div>
-      </details>
+    <!-- 出力の形・時刻と単位（summary の右に今の状態） -->
+    <div class="v3-fold">
+      <div class="v3-opts">
+        <details class="v3-opt" id="opt-out">
+          <summary>Output <span class="opt-state">Excel-ready · kg · one file per day</span></summary>
+          <div class="field">
+            <label for="wout">Weight unit</label>
+            <select id="wout">
+              <option value="kg" selected>Kilograms (kg)</option>
+              <option value="lb">Pounds (lb)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="bom" checked> Add a BOM so Excel opens the CSV as UTF-8</label>
+          </div>
+          <div class="field">
+            <label for="lang">Column names</label>
+            <select id="lang">
+              <option value="en" selected>English (date, steps …)</option>
+              <option value="ja">Japanese</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="md-unit">Markdown files</label>
+            <select id="md-unit">
+              <option value="day" selected>One file per day (with frontmatter)</option>
+              <option value="month">One file per month (table)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="from">Date range (leave empty for all)</label>
+            <div class="range"><input type="date" id="from" aria-label="Start date"> to <input type="date" id="to" aria-label="End date"></div>
+          </div>
+        </details>
+        <details class="v3-opt" id="opt-time">
+          <summary>Time zone and units <span class="opt-state">—</span></summary>
+          <div class="field">
+            <label for="tz">Time zone for splitting days</label>
+            <p class="hint">Step and exercise times are recorded in UTC.</p>
+            <select id="tz"></select>
+          </div>
+          <div class="field">
+            <label for="wunit">Unit in weight-YYYY-MM-DD.json</label>
+            <select id="wunit">
+              <option value="auto" selected>Auto (usually pounds)</option>
+              <option value="lb">Pounds (lb)</option>
+              <option value="kg">Kilograms (kg)</option>
+            </select>
+          </div>
+        </details>
+      </div>
     </div>
 
-    <!-- data-keep: 入れたファイルの扱い（保存しない・端末の外に出ない）。A2 の「入力は端末の外に出ない」と同じ役目 -->
-    <p class="small" data-keep>Nothing is saved. Your files are read on this device only and are gone when you close the page.</p>
-    <p class="small link-row"><a href="./guide.html">How to export, which files are read, FAQ</a></p>
+    <!-- 図 3 つ -->
+    <div class="charts" id="charts" hidden>
+      <!-- 項目 × 月のマス（main.js が SVG を描く。Q-317） -->
+      <div class="grid" id="grid" hidden></div>
+      <!-- 2 つの列を 1 日 1 点で並べる図（main.js が押す所と SVG を描く。Q-426） -->
+      <div class="scatter" id="scatter" hidden></div>
+      <div class="scatter yoy" id="yoy" hidden></div>
+    </div>
 
-    <details class="card content" id="hourly">
-      <summary>Can I export hourly Fitbit data?</summary>
-      <p>Google Takeout keeps more detail than one value per day: the steps and heart rate files hold minute-level records, each with a time in UTC. This converter makes one row per day and does not write hourly rows.</p>
-    </details>
-
-    <p class="small translation-note">This is an English translation of the <a href="../" hreflang="ja">Japanese page</a>. If the two differ, the Japanese version prevails.</p>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt content" id="hourly">
+          <summary>Can I export hourly Fitbit data?</summary>
+          <p>Google Takeout keeps more detail than one value per day: the steps and heart rate files hold minute-level records, each with a time in UTC. This converter makes one row per day and does not write hourly rows.</p>
+        </details>
+      </div>
+      <!-- data-keep: 入れたファイルの扱い（保存しない・端末の外に出ない）。A2 の「入力は端末の外に出ない」と同じ役目 -->
+      <p class="small" data-keep>Nothing is saved. Your files are read on this device only and are gone when you close the page.</p>
+      <div class="v3-end">
+        <p><a href="./guide.html">How to export, which files are read, FAQ</a></p>
+      </div>
+      <p class="small translation-note">This is an English translation of the <a href="../" hreflang="ja">Japanese page</a>. If the two differ, the Japanese version prevails.</p>
+    </div>
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="Footer">
       <ul>
         <li><a href="../../en/">yorozu-craft (English)</a></li>
