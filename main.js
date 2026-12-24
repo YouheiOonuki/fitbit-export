@@ -67,6 +67,12 @@
     bar.set(ready ? big : '');
   }
 
+  /** 読み終わって、押したボタンが消えた・押せなくなった時は、フォーカスを主のボタンへ（was: 読む前に画面の中に在ったか） */
+  function focusGo(was) {
+    var a = document.activeElement;
+    if (was && (!a || a === document.body || !a.offsetParent)) el.go.focus({ preventScroll: true });
+  }
+
   // --- 項目 × 月のマス（図。数は升ごとの aria-label。並びは calc.js の monthGrid） ---
   var SVG = 'http://www.w3.org/2000/svg';
   var G = { label: 64, pitch: 22, size: 18, head: 18 };   // 行の名前の幅・升の間隔・升の大きさ・月の行の高さ（viewBox の単位）
@@ -542,6 +548,7 @@
   function run(names, makeSources) {
     if (state.busy) return;
     state.busy = true;
+    var focused = el.main.contains(document.activeElement);
     state.raw = state.res = null;   // 読み込み中・失敗の後に期間を変えても、前の結果を出さない
     state.errors = []; state.skipped = 0; state.sx = state.sy = state.sel = null; state.yk = state.yy = state.ym = null; state.mp = state.mf = null;
     state.files = names.filter(function (n, i) { return names.indexOf(n) === i; });
@@ -552,9 +559,11 @@
       state.raw = r.raw; state.skipped = r.skipped; state.errors = state.errors.concat(r.errors);
       state.busy = false;
       recompute();
+      focusGo(focused);
     }).catch(function (e) {
       state.busy = false; state.raw = state.res = null;
       face(BEFORE, T.failed(window.Text.errorText(T, e)));
+      focusGo(focused);
     });
   }
 

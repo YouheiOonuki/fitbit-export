@@ -129,7 +129,7 @@
       },
       previewCaption: 'Last 7 days (compare with the app)',
       previewHead: function (wu) { return ['Date', 'Steps', 'Sleep', 'Score', 'RHR', 'Weight (' + wu + ')']; },
-      previewDate: function (d) { return d; },
+      previewDate: function (d) { return d.slice(5); },
       grid: {
         caption: 'Records by month',
         short: { sleep: 'Sleep', score: 'Score', steps: 'Steps', rhr: 'RHR', weight: 'Weight', exercise: 'Exercise' },

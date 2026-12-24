@@ -122,6 +122,22 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 table.mini { border-collapse: collapse; font-size: var(--fs-s); min-width: 100%; }
 table.mini caption { text-align: left; font-weight: 700; padding: var(--sp-1) 0; }
 table.mini th, table.mini td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; white-space: nowrap; }
+/* 狭い幅でも横に送らない: 見出しは語の間で、読んだファイルの名は途中でも折る。欄の左右の余白を詰める */
+table.mini th { white-space: normal; overflow-wrap: normal; word-break: keep-all; vertical-align: bottom; }
+#detail-table td:not(:nth-child(2)) { white-space: normal; overflow-wrap: normal; }
+#detail-table td:last-child { overflow-wrap: anywhere; }
+@media (max-width: 479.98px) {
+  table.mini :is(th, td) { padding-left: 3px; padding-right: 3px; }
+  table.mini :is(th, td):first-child { padding-left: 0; }
+  table.mini :is(th, td):last-child { padding-right: 0; }
+}
+/* 英語の見出しは幅 374 以下で 1 行に入らない: 日付を上の段に出す（yorozu-plans DESIGN.md 3.4「読み物の表」） */
+@media (max-width: 374.98px) {
+  #preview:lang(en), #preview:lang(en) caption { display: block; }
+  #preview:lang(en) tr { display: grid; grid-template-columns: 1.1fr 1fr 1fr 0.8fr 1.3fr; border-bottom: 1px solid var(--border); }
+  #preview:lang(en) :is(th, td) { padding-left: 0; border-bottom: 0; }
+  #preview:lang(en) :is(th, td):first-child { grid-column: 1 / -1; padding-bottom: 0; font-weight: 700; }
+}
 .notes { font-size: var(--fs-s); padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-3); }
 .notes li + li { margin-top: var(--sp-1); }
 
