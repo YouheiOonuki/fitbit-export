@@ -129,7 +129,7 @@
   // ---------- 読んでためる（時差に依らない形） ----------
   function newRaw() {
     return {
-      sleep: new Map(), sleepCsv: new Map(), score: [],
+      sleep: new Map(), sleepCsv: new Map(), score: new Map(),
       // 歩数は時刻ごとに 1 つ（utc: UTC の時刻、wall: 時差の書きが無い時刻）。2 回分の書き出しを一緒に開いても、同じ時刻を 2 回足さない
       steps: { json: { utc: newMinutes(), wall: newMinutes() }, csv: { utc: newMinutes(), wall: newMinutes() } },
       times: [null],   // 書き出しの日時の一覧（歩数の記録は、この番号で持つ）
@@ -211,7 +211,9 @@
         parseCsv(text).forEach(function (r) {
           var p = parseAny(r.timestamp), v = num(r.overall_score);
           if (!p || v == null) return;
-          raw.score.push({ id: r.sleep_log_entry_id ? String(r.sleep_log_entry_id) : null, date: dateOf(p), value: v });
+          var id = r.sleep_log_entry_id ? String(r.sleep_log_entry_id) : null, key = id + '|' + r.timestamp;
+          raw.score.delete(key);   // 2 回分の書き出しにある同じ記録は、後で読んだ方だけ（並びも後ろ）
+          raw.score.set(key, { id: id, date: dateOf(p), value: v });
           n++;
         });
         break;
@@ -421,7 +423,7 @@
         tz: tz, from: list.length ? list[0].date : null, to: list.length ? list[list.length - 1].date : null, dayCount: list.length,
         counts: { steps: count('steps'), sleep: count('sleepMin'), score: count('score'), rhr: count('rhr'), weight: count('weight'), exercise: exercises.length },
         sources: { stepsJson: sj.size, stepsCsv: sc.size, sleepJson: sleepSrc.json, sleepCsv: sleepSrc.csv, rhrJson: raw.rhr.json.size, rhrCsv: raw.rhr.csv.size,
-          scoreLinked: scoreLinked, scoreTotal: raw.score.length },
+          scoreLinked: scoreLinked, scoreTotal: raw.score.size },
         stepCompare: stepCompare, weightUnit: unitInfo, files: Object.assign({}, raw.files),
       },
     };

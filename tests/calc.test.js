@@ -599,3 +599,11 @@ test('歩数: 2 回分の書き出しを一緒に開いても、同じ時刻は 
   assert.equal(await day([['a/steps-2026-02-01.json', a], ['b/steps-2026-02-01.json', b]]), 50);
   assert.equal(await day([['a/steps-2026-02-01.json', b, 1000], ['b/steps-2026-02-01.json', a, 1000]]), 50);
 });
+
+test('睡眠スコア: 2 回分の書き出しを一緒に開いても、同じ記録は 1 件と数える', async () => {
+  const text = 'sleep_log_entry_id,timestamp,overall_score\n1,2026-01-11T06:30:00Z,81\n2,2026-01-12T06:30:00Z,70\n';
+  const f = (dir, t) => ({ path: dir + '/sleep_score.csv', text: t });
+  const res = await load([f('a', text), f('b', text.replace('70', '71'))], { tz: 'UTC' });
+  assert.equal(res.summary.sources.scoreTotal, 2);
+  assert.deepEqual(res.days.map((d) => d.score), [81, 71]);
+});
