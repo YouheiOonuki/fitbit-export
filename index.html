@@ -21,7 +21,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -45,137 +45,165 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./skin-v3.css">
 </head>
 <body>
 
-  <header>
-    <p class="lang-switch no-print"><a href="./en/" hreflang="en" lang="en">English</a></p>
-    <div class="app-header">
-      <h1>Fitbit データ CSV 変換</h1>
-      <!-- 道具の冒頭は 1 文・40 字（WRITING.md 1 章）。「外部に送信しない」をここに -->
-      <p class="subtitle">書き出しの zip を日ごとの表に。ファイルは端末の外に出ません。</p>
-      <!-- 商標（REVIEW C7 R9）: 名前の近くに 1 文 -->
-      <p class="tm">非公式のツールです。Fitbit・Google とは関係ありません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
     </div>
+    <a class="v3-lang" href="./en/" lang="en" hreflang="en">English</a>
   </header>
 
-  <!-- 画面の骨組み「入力 → 結果」（SCREEN.md 1.1）。1 ファイルを選ぶ → 2 結果（日数・期間とダウンロード）→ 3 出力の形・時刻と単位 → 4 使い方へのリンク。
-       入力は画面の中だけで扱い、ファイルも設定もブラウザに保存しない（localStorage を使わない） -->
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと保存する（SCREEN.md 1.1「v3 の頁」）。選ぶ前は出さない -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">保存する</b></button>
+  </div>
 
-    <!-- 1 必須の入力: ファイル 1 つ（ドロップも可） -->
-    <fieldset class="card req" id="drop">
-      <legend>書き出したファイル</legend>
-      <div class="dropzone" id="dropzone">
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="pick-zip">zip を選ぶ</button>
-          <button type="button" class="btn" id="pick-dir">展開したフォルダを選ぶ</button>
-        </div>
-        <label class="hint" for="file-zip">Google Takeout（Google Health）の .zip。分かれていたら全部まとめて選ぶ。</label>
-        <p class="small"><button type="button" class="linkbtn" id="try-sample">サンプル（架空のデータ）で試す</button></p>
+  <!-- 「ファイルを受けて作る」形（yorozu-plans DESIGN.md 4.2）: 面（出来上がる物の 1 行・主のボタン 1 つ）→ 保存する形と選んだファイル → 見本 → 折りたたみの設定 → 図。
+       入力は画面の中だけで扱い、ファイルも設定もブラウザに保存しない（localStorage を使わない） -->
+  <main class="v3-make is-empty" id="main">
+
+    <h1>Fitbit データ CSV 変換</h1>
+
+    <!-- 面: 選ぶ前は出来上がる物、選んだ後は日数。ボタンは「ファイルを選ぶ」が「保存する」に替わる -->
+    <section class="card v3-out" id="result-card" tabindex="-1" aria-label="結果">
+      <!-- 商標（REVIEW C7 R9）: 名前の近くに 1 文 -->
+      <p class="tm">非公式のツールです。Fitbit・Google とは関係ありません。</p>
+      <div class="v3-say2" aria-live="polite">
+        <p class="v3-made" id="result" data-len="s">日ごとの CSV に</p>
+        <p class="v3-by" id="result-sub">ファイルは端末の外に出ません</p>
       </div>
+      <button type="button" class="btn-primary no-print" id="go">ファイルを選ぶ</button>
       <input type="file" id="file-zip" accept=".zip,.json,.csv,application/zip" multiple hidden>
       <input type="file" id="file-dir" webkitdirectory multiple hidden>
-    </fieldset>
+    </section>
 
-    <!-- 2 結果: 日数（大きな数字）と期間。ダウンロードのボタンはここ -->
-    <section class="card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">結果</h2>
-      <div id="result-main" aria-live="polite">
-        <p class="result-num" id="result">—</p>
-        <p class="result-sub" id="result-sub"></p>
+    <div class="v3-set">
+      <!-- 保存する形（選んだ後だけ） -->
+      <div class="seg no-print" id="kind" role="radiogroup" aria-label="保存する形" hidden>
+        <label><input type="radio" name="kind" value="daily" checked> CSV</label>
+        <label><input type="radio" name="kind" value="markdown"> Markdown</label>
+        <label id="kind-ex"><input type="radio" name="kind" value="exercise"> 運動の一覧</label>
       </div>
+      <!-- 選ぶ前: 落とす場所（ドロップはページのどこでも受ける）。選んだ後: 選んだファイル -->
+      <label class="drop" id="drop" for="file-zip">Google Takeout（Google Health）の .zip。分かれていたら全部まとめて選ぶ。</label>
+      <div id="chosen" hidden>
+        <h2 id="files-h">書き出したファイル</h2>
+        <ul class="files" id="files" aria-labelledby="files-h"></ul>
+      </div>
+      <div class="picks no-print">
+        <button type="button" class="btn" id="pick-zip" hidden>zip を選ぶ</button>
+        <button type="button" class="btn" id="pick-dir">展開したフォルダを選ぶ</button>
+        <button type="button" class="linkbtn" id="try-sample">サンプル（架空のデータ）で試す</button>
+      </div>
+    </div>
+
+    <!-- 出来上がりの見本（選んだ後だけ）: 直近 7 日の値・項目ごとの日数 -->
+    <section class="card v3-sample" id="sample" aria-label="プレビュー" hidden>
+      <details class="v3-opt" id="detail" open>
+        <summary>内訳（項目ごとの日数・注意・直近 7 日）</summary>
+        <div class="table-wrap"><table class="mini" id="preview"></table></div>
+        <div class="table-wrap"><table class="mini" id="detail-table"></table></div>
+        <ul class="notes" id="notes"></ul>
+      </details>
+      <!-- data-keep: 値の出どころ（書き出しの記録をまとめたもので、アプリの表示と違うことがある）。D117 の目安と同じ役目 -->
+      <p class="small" data-keep>値は書き出しの記録をまとめたものです。アプリの表示と違うときは<a href="./guide.html#time">使い方</a>へ。</p>
+    </section>
+
+    <!-- 出力の形・時刻と単位（summary の右に今の状態） -->
+    <div class="v3-fold">
+      <div class="v3-opts">
+        <details class="v3-opt" id="opt-out">
+          <summary>出力の形 <span class="opt-state">Excel 向け・1 日 1 ファイル</span></summary>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="bom" checked> CSV に BOM を付ける（Excel で文字化けしない）</label>
+          </div>
+          <div class="field">
+            <label for="lang">列名・見出し</label>
+            <select id="lang">
+              <option value="ja" selected>日本語</option>
+              <option value="en">英語（date, steps …）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="md-unit">Markdown のまとめ方</label>
+            <select id="md-unit">
+              <option value="day" selected>1 日 1 ファイル（frontmatter つき）</option>
+              <option value="month">1 か月 1 ファイル（表）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="from">期間（空なら全部）</label>
+            <div class="range"><input type="date" id="from" aria-label="期間の始め"> 〜 <input type="date" id="to" aria-label="期間の終わり"></div>
+          </div>
+        </details>
+        <details class="v3-opt" id="opt-time">
+          <summary>時刻と単位 <span class="opt-state">—</span></summary>
+          <div class="field">
+            <label for="tz">日付を分けるタイムゾーン</label>
+            <p class="hint">歩数と運動の時刻は UTC で記録されています。</p>
+            <select id="tz"></select>
+          </div>
+          <div class="field">
+            <label for="wunit">weight-日付.json の体重の単位</label>
+            <select id="wunit">
+              <option value="auto" selected>自動（ふつうはポンド）</option>
+              <option value="lb">ポンド（lb）→ kg に直す</option>
+              <option value="kg">kg のまま</option>
+            </select>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- 図 3 つ -->
+    <div class="charts" id="charts" hidden>
       <!-- 項目 × 月のマス（main.js が SVG を描く。Q-317） -->
       <div class="grid" id="grid" hidden></div>
       <!-- 2 つの列を 1 日 1 点で並べる図（main.js が押す所と SVG を描く。Q-426） -->
       <div class="scatter" id="scatter" hidden></div>
       <!-- 月ごとの平均を年ごとの線で重ねる図（main.js が SVG と押す所を描く。Q-508） -->
       <div class="scatter yoy" id="yoy" hidden></div>
-      <div class="btn-row no-print" id="dl-row" hidden>
-        <button type="button" class="btn btn-primary" id="dl-csv">CSV をダウンロード</button>
-        <button type="button" class="btn" id="dl-md">Markdown（zip）をダウンロード</button>
-        <button type="button" class="btn" id="dl-ex">運動の一覧（CSV）</button>
-      </div>
-      <details class="rels" id="detail" hidden>
-        <summary>内訳（項目ごとの日数・注意・直近 7 日）</summary>
-        <div class="table-wrap"><table class="mini" id="detail-table"></table></div>
-        <ul class="notes" id="notes"></ul>
-        <div class="table-wrap"><table class="mini" id="preview"></table></div>
-      </details>
-      <!-- data-keep: 値の出どころ（書き出しの記録をまとめたもので、アプリの表示と違うことがある）。D117 の目安と同じ役目 -->
-      <p class="small" data-keep>値は書き出しの記録をまとめたものです。アプリの表示と違うときは<a href="./guide.html#time">使い方</a>へ。</p>
-    </section>
-
-    <!-- 3 出力の形・時刻と単位（一部の人だけ。summary に今の状態） -->
-    <div class="opts">
-      <details class="card opt" id="opt-out">
-        <summary>出力の形: <span class="opt-state">Excel 向け・1 日 1 ファイル</span></summary>
-        <div class="field">
-          <label class="check"><input type="checkbox" id="bom" checked> CSV に BOM を付ける（Excel で文字化けしない）</label>
-        </div>
-        <div class="field">
-          <label for="lang">列名・見出し</label>
-          <select id="lang">
-            <option value="ja" selected>日本語</option>
-            <option value="en">英語（date, steps …）</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="md-unit">Markdown のまとめ方</label>
-          <select id="md-unit">
-            <option value="day" selected>1 日 1 ファイル（frontmatter つき）</option>
-            <option value="month">1 か月 1 ファイル（表）</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="from">期間（空なら全部）</label>
-          <div class="range"><input type="date" id="from" aria-label="期間の始め"> 〜 <input type="date" id="to" aria-label="期間の終わり"></div>
-        </div>
-      </details>
-      <details class="card opt" id="opt-time">
-        <summary>時刻と単位: <span class="opt-state">—</span></summary>
-        <div class="field">
-          <label for="tz">日付を分けるタイムゾーン</label>
-          <p class="hint">歩数と運動の時刻は UTC で記録されています。</p>
-          <select id="tz"></select>
-        </div>
-        <div class="field">
-          <label for="wunit">weight-日付.json の体重の単位</label>
-          <select id="wunit">
-            <option value="auto" selected>自動（ふつうはポンド）</option>
-            <option value="lb">ポンド（lb）→ kg に直す</option>
-            <option value="kg">kg のまま</option>
-          </select>
-        </div>
-      </details>
     </div>
 
-    <!-- data-keep: 入れたファイルの扱い（保存しない・端末の外に出ない）。A2 の「入力は端末の外に出ない」と同じ役目 -->
-    <p class="small" data-keep>ファイルも設定も保存しません。読み込みはこの端末の中だけで、ページを閉じると消えます。</p>
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04）。日本語のページだけ（id を付けない: 日英で同じ id を持つ試験があるため） -->
-    <details class="about-tool card opt no-print">
-      <summary>使い方・しくみ・注意</summary>
-      <h3>Fitbit データ CSV 変換でできること</h3>
-      <p>Google のデータ書き出しの zip を選ぶと、睡眠・睡眠スコア・歩数・安静時心拍数・体重・運動を日ごとの CSV（Excel 用）と Markdown（zip）にします。Fitbit のデータを表計算やメモに移したい人が使います。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>Google のデータ書き出し（takeout.google.com）で「Google Health」を選び、形式は .zip で書き出してダウンロードします。</li>
-      <li>「zip を選ぶ」で zip を選びます。分かれていたら全部まとめて選びます。</li>
-      <li>日数と期間、内訳の「直近 7 日」をアプリの値と見比べてから、CSV か Markdown（zip）をダウンロードします。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>読むのは睡眠・睡眠スコア・歩数・安静時心拍数・体重・運動のファイルだけで、フォルダ名は見ずにファイル名で探します。歩数と運動の時刻は UTC で記録されているので、選んだタイムゾーンで日付を分けます。weight-日付.json の体重はポンドとみなして kg に直し、weight.csv（グラム）があれば比べて決めます。JSON と CSV の両方の形がある日は、Global Export Data の JSON を使います。形式の根拠は Google Health ヘルプと公開の解析コードで、最終確認日は 2026 年 9 月 25 日です。</p>
-      <h3>注意</h3>
-      <p>値は書き出しの記録をまとめたもので、アプリの表示と一致するとは限りません。医療の判断には使わないでください。CSV と Markdown には健康の記録が入るので、共有する前に中身を確かめてください。選んだファイルはこのブラウザの中で読むだけで、外部に送信せず、ブラウザにも保存しません。.tgz は読めません。</p>
-      <p>書き出し方のくわしい手順とよくある質問は<a href="./guide.html">Fitbit データ CSV 変換の使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
-
-    <p class="small link-row"><a href="./guide.html">使い方・読むファイル・よくある質問</a></p>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04）。日本語のページだけ（id を付けない: 日英で同じ id を持つ試験があるため） -->
+        <details class="about-tool v3-opt no-print">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>Fitbit データ CSV 変換でできること</h3>
+          <p>Google のデータ書き出しの zip を選ぶと、睡眠・睡眠スコア・歩数・安静時心拍数・体重・運動を日ごとの CSV（Excel 用）と Markdown（zip）にします。Fitbit のデータを表計算やメモに移したい人が使います。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>Google のデータ書き出し（takeout.google.com）で「Google Health」を選び、形式は .zip で書き出してダウンロードします。</li>
+          <li>「ファイルを選ぶ」で zip を選びます。分かれていたら全部まとめて選びます。</li>
+          <li>日数と期間、内訳の「直近 7 日」をアプリの値と見比べてから、CSV か Markdown を選んで「保存する」を押します。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>読むのは睡眠・睡眠スコア・歩数・安静時心拍数・体重・運動のファイルだけで、フォルダ名は見ずにファイル名で探します。歩数と運動の時刻は UTC で記録されているので、選んだタイムゾーンで日付を分けます。weight-日付.json の体重はポンドとみなして kg に直し、weight.csv（グラム）があれば比べて決めます。JSON と CSV の両方の形がある日は、Global Export Data の JSON を使います。形式の根拠は Google Health ヘルプと公開の解析コードで、最終確認日は 2026 年 9 月 25 日です。</p>
+          <h3>注意</h3>
+          <p>値は書き出しの記録をまとめたもので、アプリの表示と一致するとは限りません。医療の判断には使わないでください。CSV と Markdown には健康の記録が入るので、共有する前に中身を確かめてください。選んだファイルはこのブラウザの中で読むだけで、外部に送信せず、ブラウザにも保存しません。.tgz は読めません。</p>
+          <p>書き出し方のくわしい手順とよくある質問は<a href="./guide.html">Fitbit データ CSV 変換の使い方</a>に。</p>
+        </details>
+        <!-- /about-tool -->
+      </div>
+      <!-- data-keep: 入れたファイルの扱い（保存しない・端末の外に出ない）。A2 の「入力は端末の外に出ない」と同じ役目 -->
+      <p class="small" data-keep>ファイルも設定も保存しません。読み込みはこの端末の中だけで、ページを閉じると消えます。</p>
+      <div class="v3-end">
+        <p><a href="./guide.html">使い方・読むファイル・よくある質問</a></p>
+      </div>
+    </div>
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><li><a href="https://yorozu-craft.com/it/">情シス・PC</a></li><!-- yorozu-foot:end -->
@@ -192,6 +220,7 @@
   <script src="./constants.js"></script>
   <script src="./text.js"></script>
   <script src="./screen.js"></script>
+  <script src="./screen-v3.js"></script>
   <script src="./zip.js"></script>
   <script src="./calc.js"></script>
   <script src="./main.js"></script>

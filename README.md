@@ -7,9 +7,10 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 
 ## 機能
 
+- 画面の並び（yorozu-plans DESIGN.md 4.2「ファイルを受けて作る」）: 面（選ぶ前は出来上がる物、選んだ後は日数か運動の回数。ボタンは「ファイルを選ぶ」→「保存する」の 1 つ）→ 保存する形（CSV・Markdown・運動の一覧）と選んだファイル → 見本（直近 7 日と内訳）→ 出力の形・時刻と単位 → 図 3 つ
 - 書き出しの `.zip`（分割された複数の zip も一度に）、展開したフォルダ、個別の JSON・CSV を読む。ドロップも可
 - 結果の前に、日数・期間・項目ごとの日数・読めなかったファイル・直近 7 日の表を出す（アプリの値と見比べる用）
-- 期間を入れると、結果の頭の日数・範囲・項目ごとの日数が、ダウンロードするファイルと同じ期間になる（`calc.js` の `rangeSummary`。ファイル名の範囲も同じ関数から）。期間に当たる日が 0 の時と、始めが終わりより後の時は、そう出してダウンロードのボタンを隠す。読んだ全体の日数は内訳に出す。マスと 2 つの図は読んだ全体のまま
+- 期間を入れると、結果の頭の日数・範囲・項目ごとの日数が、ダウンロードするファイルと同じ期間になる（`calc.js` の `rangeSummary`。ファイル名の範囲も同じ関数から）。期間に当たる日が 0 の時と、始めが終わりより後の時は、そう出して「保存する」を押せなくする。読んだ全体の日数は内訳に出す。マスと 2 つの図は読んだ全体のまま
 - 出力: 日ごとの CSV（BOM あり/なし、列名 日本語/英語、期間）、運動の一覧の CSV、Markdown の zip（1 日 1 ファイルの frontmatter つき、または 1 か月 1 ファイルの表）
 - **ファイルは端末の外に出ない**: 送信・アップロード・API・トークンは使わない。ファイルも設定も localStorage に保存しない（健康の記録を端末に残さない）。オフライン対応（`sw.js`）なので、一度開けば機内モードでも動く
 - Garmin・Apple ヘルスケア・Strava の取り込み形式への変換はしない（MVP の外）
@@ -82,7 +83,7 @@ zip の読み方にライブラリ（fflate など）を使わなかった理由
 
 | ファイル | 役割 |
 |---------|------|
-| `index.html` | ツール本体（ファイルを選ぶ → 結果とダウンロード → 出力の形・時刻と単位） |
+| `index.html` | ツール本体（ファイルを選ぶ → 結果と保存 → 出力の形・時刻と単位） |
 | `guide.html` | 使い方・書き出し方・読むファイルと時刻の扱い・よくある質問・注意・更新履歴 |
 | `zip.js` | zip の読み（中央ディレクトリ・ZIP64・deflate）と書き（無圧縮）。正本は youheioonuki.github.io の `tools/common/zip.js` で、`tools/sync-common.mjs` が配った写し（ai-log と同じ 1 本。手で直さない） |
 | `calc.js` | 種類の判定・読み込み・日ごとのまとめ・CSV・Markdown・見本（架空） |
@@ -90,8 +91,8 @@ zip の読み方にライブラリ（fflate など）を使わなかった理由
 | `text.js` | 画面の文（日本語・英語） |
 | `en/index.html`・`en/guide.html` | 英語版の本体と使い方 |
 | `main.js` | 画面の制御（ファイルの選択・ドロップ・ダウンロード）。保存はしない |
-| `screen.js` | 画面の部品（`details` の `summary` の状態表示） |
-| `style.css` | 見た目（和紙風の配色、ダークモード対応）。先頭の `yorozu-common:begin`〜`end` はサイト共通の部品とトークン（手で直さない。正本は youheioonuki.github.io の `tools/common/yorozu-common.css`、`tools/sync-common.mjs` で配る） |
+| `screen.js` | 画面の部品（上端の固定バー、`details` の `summary` の状態表示） |
+| `style.css` / `skin-v3.css` / `screen-v3.js` | このツールの部品（先頭の `yorozu-common:begin`〜`end` はサイト共通の土台。手で直さない）/ 見た目 v3 の皮と頭の探す窓（正本は youheioonuki.github.io の `tools/common/v3/`。手で直さない） |
 | `sw.js` / `manifest.webmanifest` | オフライン対応（キャッシュ名 `fitbit-export-v1`） |
 | `404.html` | ツール配下の存在しない URL で出るページ（サイト共通のもの） |
 | `favicon.svg` / `apple-touch-icon.png` / `og-image.png` | アイコン / ホーム画面用アイコン / SNS 共有用画像（1200×630） |

@@ -10,14 +10,15 @@
   var T = window.Text.TEXT[EN ? 'en' : 'ja'];
   function $(id) { return document.getElementById(id); }
   var el = {
-    result: $('result'), sub: $('result-sub'), grid: $('grid'), scatter: $('scatter'), yoy: $('yoy'), dlRow: $('dl-row'), detail: $('detail'), detailTable: $('detail-table'), notes: $('notes'), preview: $('preview'),
+    main: $('main'), result: $('result'), sub: $('result-sub'), go: $('go'), kind: $('kind'), kindEx: $('kind-ex'), drop: $('drop'), chosen: $('chosen'), files: $('files'), sample: $('sample'), charts: $('charts'),
+    grid: $('grid'), scatter: $('scatter'), yoy: $('yoy'), detail: $('detail'), detailTable: $('detail-table'), notes: $('notes'), preview: $('preview'),
     bom: $('bom'), lang: $('lang'), mdUnit: $('md-unit'), from: $('from'), to: $('to'), tz: $('tz'), wunit: $('wunit'),
     wout: $('wout'),   // 出力の体重の単位（英語の画面だけ。日本語の画面は kg）
   };
-  // sx・sy: 図の横と縦の列（null なら記録から決まる既定）。sel: 図で選んだ日の日付
+  // files: 選んだファイルの名前。ready: 今の設定で保存できる。sx・sy: 図の横と縦の列（null なら記録から決まる既定）。sel: 図で選んだ日の日付
   // yk・yy・ym: 年を重ねた図の項目・濃くする年（null なら記録から決まる既定）・選んだ月（1〜12。null なら選んでいない）
   // mp: マスで先に押した月（{year, month}。まだなら null）。mf: マスのフォーカスの止まりの月（"YYYY-MM"）
-  var state = { raw: null, res: null, errors: [], skipped: 0, busy: false, sx: null, sy: null, sel: null, yk: null, yy: null, ym: null, mp: null, mf: null };
+  var state = { raw: null, res: null, errors: [], skipped: 0, busy: false, files: [], ready: false, sx: null, sy: null, sel: null, yk: null, yy: null, ym: null, mp: null, mf: null };
 
   // --- タイムゾーンの選択肢（既定はこの端末の設定） ---
   var here = 'UTC';
@@ -42,6 +43,34 @@
   }
   function syncSummary() {
     YorozuScreen.detailsSummary({ 'opt-out': T.outState(outOpts()), 'opt-time': T.timeState(el.tz.value, el.wunit.value) });
+  }
+
+  // --- 面（出来上がる物の 1 行と、主のボタン）。選ぶ前の字と「保存する」はページの HTML が持つ ---
+  var BEFORE = el.result.textContent, CHOOSE = el.go.textContent, SAVE = $('fixbar-do').textContent;
+  var bar = YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'go', jump: 'result-card', text: 'fixbar-text', onClick: function () { download(); } });
+  /** 読めた記録がある（選んだ後の画面を出す） */
+  function hasDays() { return !!state.res && state.res.summary.dayCount > 0; }
+  function kind() { return document.querySelector('input[name="kind"]:checked').value; }
+  function face(big, sub, ready) {
+    var has = hasDays();
+    state.ready = !!ready;
+    text(el.result, big); text(el.sub, sub);
+    el.main.classList.toggle('is-empty', !state.res);
+    el.sample.hidden = !state.res;
+    el.kind.hidden = el.chosen.hidden = el.charts.hidden = $('pick-zip').hidden = !has;
+    el.drop.hidden = $('try-sample').hidden = has;
+    text(el.go, has ? SAVE : CHOOSE);
+    el.go.disabled = state.busy || (has && !ready);
+    // 1 行の長さ（全角の字を 1、半角を 0.55 と数えた幅）で、字の大きさの段を決める
+    var half = big.replace(/[^\x20-\x7e]/g, '').length, w = big.length - half + half * 0.55;
+    el.result.setAttribute('data-len', w > 14.5 ? 'l' : w > 10 ? 'm' : 's');
+    bar.set(ready ? big : '');
+  }
+
+  /** 読み終わって、押したボタンが消えた・押せなくなった時は、フォーカスを主のボタンへ（was: 読む前に画面の中に在ったか） */
+  function focusGo(was) {
+    var a = document.activeElement;
+    if (was && (!a || a === document.body || !a.offsetParent)) el.go.focus({ preventScroll: true });
   }
 
   // --- 項目 × 月のマス（図。数は升ごとの aria-label。並びは calc.js の monthGrid） ---
@@ -418,31 +447,30 @@
   }
 
   // --- 結果を出す ---
-  // 結果の頭（日数・範囲・ダウンロードのボタン）と、期間を入れた時の「読んだ全体」。期間の欄を変えたらここだけやり直す
+  // 面（日数・範囲・保存できるか）と、見本の頭の項目ごとの日数、期間を入れた時の「読んだ全体」。期間の欄・保存する形を変えたらここだけやり直す
+  var counts = document.createElement('p');
+  counts.className = 'grid-caption'; el.detail.before(counts);
   var whole = document.createElement('p');   // 内訳の表の上（幅が狭ければ折り返す）
   whole.className = 'grid-caption'; whole.hidden = true;
   el.detailTable.parentNode.before(whole);
   function renderHead() {
     var s = state.res.summary, o = outOpts();
     whole.hidden = !s.dayCount || !(o.from || o.to);
-    if (!s.dayCount) {
-      text(el.result, '—');
-      text(el.sub, T.noRecords);
-      el.dlRow.hidden = true;
-      return;
-    }
-    var h = C.rangeSummary(state.res, o.from, o.to), parts = [];
+    if (!s.dayCount) { text(counts, ''); face(T.days('0'), T.noRecords); return; }
+    var h = C.rangeSummary(state.res, o.from, o.to), ex = h.counts.exercise, parts = [];
     ['steps', 'sleep', 'rhr', 'weight'].forEach(function (k) { if (h.counts[k]) parts.push(T.part[k] + ' ' + fmt(h.counts[k])); });
-    text(el.result, T.days(fmt(h.dayCount)));
-    text(el.sub, h.reversed ? T.reversedRange : !h.dayCount ? T.emptyRange : T.range(h, parts, h.counts.exercise ? fmt(h.counts.exercise) : ''));
-    el.dlRow.hidden = !h.dayCount;
-    $('dl-ex').hidden = !h.counts.exercise;
+    // 運動の無い期間では「運動の一覧」を選べない
+    el.kindEx.hidden = !ex;
+    if (!ex && kind() === 'exercise') el.kind.querySelector('input').checked = true;
+    face(kind() === 'exercise' ? T.sessions(fmt(ex)) : T.days(fmt(h.dayCount)), h.reversed ? T.reversedRange : !h.dayCount ? T.emptyRange : T.range(h, [], ''), h.dayCount);
+    text(counts, h.dayCount ? T.range(h, parts, ex ? fmt(ex) : '') : '');
     text(whole, T.whole(fmt(s.dayCount), s));
   }
 
   function render() {
     var r = state.res, s = r.summary;
-    el.detail.hidden = false;
+    el.files.innerHTML = '';
+    state.files.forEach(function (name) { el.files.appendChild(cell('li', name)); });
     renderGrid(r.days);
     renderScatter(r.days);
     renderYoy(r.days);
@@ -516,34 +544,42 @@
     }, Promise.resolve()).then(function () { return list; });
   }
 
-  function run(makeSources) {
+  /** names: 選んだファイルの名前（フォルダなら、いちばん上のフォルダの名前 1 つ） */
+  function run(names, makeSources) {
     if (state.busy) return;
     state.busy = true;
+    var focused = el.main.contains(document.activeElement);
     state.raw = state.res = null;   // 読み込み中・失敗の後に期間を変えても、前の結果を出さない
     state.errors = []; state.skipped = 0; state.sx = state.sy = state.sel = null; state.yk = state.yy = state.ym = null; state.mp = state.mf = null;
-    text(el.result, T.reading); text(el.sub, '');
-    el.dlRow.hidden = true;
+    state.files = names.filter(function (n, i) { return names.indexOf(n) === i; });
+    face(T.reading, '');
     Promise.resolve().then(makeSources).then(function (sources) {
       return C.importSources(sources, progress);
     }).then(function (r) {
       state.raw = r.raw; state.skipped = r.skipped; state.errors = state.errors.concat(r.errors);
+      state.busy = false;
       recompute();
+      focusGo(focused);
     }).catch(function (e) {
-      text(el.result, '—'); text(el.sub, T.failed(window.Text.errorText(T, e)));
-    }).then(function () { state.busy = false; });
+      state.busy = false; state.raw = state.res = null;
+      face(BEFORE, T.failed(window.Text.errorText(T, e)));
+      focusGo(focused);
+    });
   }
 
   function pickFiles(files) {
     var list = Array.prototype.slice.call(files || []);   // input.value = '' で FileList が空になる前に写す
-    if (list.length) run(function () { return sourcesFromFiles(list); });
+    if (list.length) run(list.map(function (f) { return (f.webkitRelativePath || f.name).split('/')[0]; }), function () { return sourcesFromFiles(list); });
   }
 
-  $('pick-zip').addEventListener('click', function () { $('file-zip').click(); });
+  function choose() { $('file-zip').click(); }
+  el.go.addEventListener('click', function () { if (hasDays()) download(); else choose(); });
+  $('pick-zip').addEventListener('click', choose);
   $('pick-dir').addEventListener('click', function () { $('file-dir').click(); });
   $('file-zip').addEventListener('change', function () { pickFiles(this.files); this.value = ''; });
   $('file-dir').addEventListener('change', function () { pickFiles(this.files); this.value = ''; });
   $('try-sample').addEventListener('click', function () {
-    run(function () { return C.makeSample().map(function (f) { return { path: f.path, size: f.text.length, read: function () { return Promise.resolve(f.text); } }; }); });
+    run([T.sample], function () { return C.makeSample().map(function (f) { return { path: f.path, size: f.text.length, read: function () { return Promise.resolve(f.text); } }; }); });
   });
   if (!('webkitdirectory' in document.createElement('input'))) $('pick-dir').hidden = true;
 
@@ -564,15 +600,17 @@
       })();
     });
   }
-  var zone = $('drop');
-  ['dragenter', 'dragover'].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add('dragging'); }); });
-  ['dragleave', 'drop'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove('dragging'); }); });
-  zone.addEventListener('drop', function (e) {
+  // ドロップは、ページのどこでも受ける
+  function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { if (hasFiles(e)) { e.preventDefault(); el.drop.classList.add('dragging'); } }); });
+  ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function () { el.drop.classList.remove('dragging'); }); });
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
     e.preventDefault();
-    var items = e.dataTransfer && e.dataTransfer.items;
+    var items = e.dataTransfer.items;
     var entries = items ? Array.prototype.map.call(items, function (it) { return it.webkitGetAsEntry && it.webkitGetAsEntry(); }).filter(Boolean) : [];
-    if (entries.length) run(function () { return Promise.all(entries.map(function (en) { return entryFiles(en, ''); })).then(function (x) { return sourcesFromFiles([].concat.apply([], x)); }); });
-    else pickFiles(e.dataTransfer && e.dataTransfer.files);
+    if (entries.length) run(entries.map(function (en) { return en.name; }), function () { return Promise.all(entries.map(function (en) { return entryFiles(en, ''); })).then(function (x) { return sourcesFromFiles([].concat.apply([], x)); }); });
+    else pickFiles(e.dataTransfer.files);
   });
 
   // --- ダウンロード（この端末の中でファイルを作るだけ） ---
@@ -586,19 +624,17 @@
     var o = outOpts(), h = C.rangeSummary(state.res, o.from, o.to);
     return 'fitbit-' + kind + '_' + h.from + '_' + h.to;
   }
-  $('dl-csv').addEventListener('click', function () {
-    if (state.res) save(stem('daily') + '.csv', new Blob([C.toCsv(state.res, 'daily', outOpts())], { type: 'text/csv' }));
-  });
-  $('dl-ex').addEventListener('click', function () {
-    if (state.res) save(stem('exercise') + '.csv', new Blob([C.toCsv(state.res, 'exercise', outOpts())], { type: 'text/csv' }));
-  });
-  $('dl-md').addEventListener('click', function () {
-    if (state.res) save(stem('markdown') + '.zip', new Blob([Z.makeZip(C.toMarkdownFiles(state.res, outOpts()))], { type: 'application/zip' }));
-  });
+  function download() {
+    if (!state.ready) return;
+    var k = kind(), o = outOpts();
+    if (k === 'markdown') save(stem(k) + '.zip', new Blob([Z.makeZip(C.toMarkdownFiles(state.res, o))], { type: 'application/zip' }));
+    else save(stem(k) + '.csv', new Blob([C.toCsv(state.res, k, o)], { type: 'text/csv' }));
+  }
 
   // --- 設定 ---
   [el.bom, el.lang, el.mdUnit, el.from, el.to].forEach(function (x) { x.addEventListener('change', syncSummary); });
   [el.from, el.to].forEach(function (x) { x.addEventListener('change', function () { if (state.res) renderHead(); }); });
+  el.kind.addEventListener('change', renderHead);
   if (el.wout) {
     // 既定: 端末の地域が米国なら lb、それ以外は kg（Fitbit のアプリの既定の表示に近い方。画面で変えられる）
     try { if (/-US$/i.test(navigator.language || '')) el.wout.value = 'lb'; } catch (e) { /* 既定の kg のまま */ }
