@@ -532,13 +532,13 @@
       var name = file.webkitRelativePath || file.relPath || file.name;
       if (/\.zip$/i.test(file.name)) zips.push(file);
       else if (/\.(tgz|tar\.gz|tar)$/i.test(file.name)) bad.push(file.name);
-      else list.push({ path: name, size: file.size, read: function () { return file.text(); } });
+      else list.push({ path: name, size: file.size, time: file.lastModified, read: function () { return file.text(); } });
     });
     if (bad.length) state.errors.push({ path: bad[0], message: T.tgz });
     return zips.reduce(function (p, zf) {
       return p.then(function () {
         return Z.readIndex(zf).then(function (entries) {
-          entries.forEach(function (en) { list.push({ path: en.name, size: en.size, read: function () { return Z.readText(zf, en); } }); });
+          entries.forEach(function (en) { list.push({ path: en.name, size: en.size, time: zf.lastModified, read: function () { return Z.readText(zf, en); } }); });
         }, function (e) { state.errors.push({ path: zf.name, message: e.message, code: e.code, arg: e.arg }); });
       });
     }, Promise.resolve()).then(function () { return list; });

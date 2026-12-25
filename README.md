@@ -29,7 +29,7 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 |---|---|---|
 | zip | `zip.js` | 末尾の中央ディレクトリだけ読み、要る項目だけ `Blob.slice` で取り出して `DecompressionStream('deflate-raw')` で展開。ZIP64 対応。zip 全体をメモリに載せない。心拍数の細かい記録（`heart_rate-*.json`、書き出しで最も大きい）は開かない |
 | 種類 | `calc.js` の `classify` | フォルダ名は見ず、ファイル名だけで決める（Takeout の `Fitbit/Global Export Data/`、旧アカウントアーカイブの `Sleep/`・`Physical Activity/`、フォルダ名が `Google Health` の場合のどれでも読めるように） |
-| 読む | `parseInto` | 時差に依らない形でためる。歩数は 15 分の区切りごとの合計だけ持つ（5 年分でも数十万件） |
+| 読む | `parseInto` | 時差に依らない形でためる。歩数は時刻ごとに 1 つ持つ（1 日 1 つの配列。5 年分で 26 MB ほど）。2 回分の書き出しを一緒に開いて同じ時刻があれば 1 回だけ数え、値が違えばファイルの更新日時が新しい方、分からなければ大きい方 |
 | まとめる | `aggregate` | タイムゾーンと体重の単位を当てて日ごとに。設定を変えたらここだけやり直す |
 | 出す | `toCsv`・`toMarkdownFiles`・`Zip.makeZip`（無圧縮） | CSV は CRLF。Markdown の frontmatter の文字列はすべて二重引用符 |
 
