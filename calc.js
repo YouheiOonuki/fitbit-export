@@ -129,15 +129,39 @@
   // ---------- 読んでためる（時差に依らない形） ----------
   function newRaw() {
     return {
-      sleep: new Map(), sleepCsv: new Map(), score: [],
-      // 歩数は 15 分の区切りごとの合計（utc: UTC の時刻、wall: 時差の書きが無い時刻）。分ごとの記録を全部は持たない
-      steps: { json: { utc: new Map(), wall: new Map() }, csv: { utc: new Map(), wall: new Map() } },
+      sleep: new Map(), sleepCsv: new Map(), score: new Map(),
+      // 歩数は時刻ごとに 1 つ（utc: UTC の時刻、wall: 時差の書きが無い時刻）。2 回分の書き出しを一緒に開いても、同じ時刻を 2 回足さない
+      steps: { json: { utc: newMinutes(), wall: newMinutes() }, csv: { utc: newMinutes(), wall: newMinutes() } },
+      times: [null],   // 書き出しの日時の一覧（歩数の記録は、この番号で持つ）
       rhr: { json: new Map(), csv: new Map() },
       weight: [], exercise: new Map(),
       files: {}, seen: new Set(),
     };
   }
-  function addBucket(map, ms, v) { var k = Math.floor(ms / 900000); map.set(k, (map.get(k) || 0) + v); }
+  /** 分ごとの値を 1 日 1 つの配列で持つ（1 日 14 KB ほど。5 年分で 26 MB ほど）。分ちょうどでない時刻は odd に */
+  function newMinutes() { return { days: new Map(), odd: new Map() }; }
+  /** 同じ時刻の記録は 1 つだけ残す。値が違えば新しい書き出しの方、どちらが新しいか分からなければ大きい方 */
+  function putMinute(raw, m, ms, v, t) {
+    var better = function (v0, t0) {
+      var a = raw.times[t0], b = raw.times[t];
+      return a != null && b != null && a !== b ? b > a : v > v0;
+    };
+    if (ms % 60000) { var o = m.odd.get(ms); if (!o || better(o.v, o.t)) m.odd.set(ms, { v: v, t: t }); return; }
+    var k = Math.floor(ms / 86400000), i = (ms - k * 86400000) / 60000, d = m.days.get(k);
+    if (!d) { d = { v: new Float64Array(1440).fill(NaN), t: new Uint16Array(1440) }; m.days.set(k, d); }
+    if (d.v[i] !== d.v[i] || better(d.v[i], d.t[i])) { d.v[i] = v; d.t[i] = t; }
+  }
+  /** 15 分の区切りごとの合計を渡す: fn(合計, 区切りの始まりの ms) */
+  function eachQuarter(m, fn) {
+    m.days.forEach(function (d, k) {
+      for (var q = 0; q < 96; q++) {
+        var sum = 0, any = false;
+        for (var i = q * 15; i < q * 15 + 15; i++) if (d.v[i] === d.v[i]) { sum += d.v[i]; any = true; }
+        if (any) fn(sum, k * 86400000 + q * 900000);
+      }
+    });
+    m.odd.forEach(function (o, ms) { fn(o.v, Math.floor(ms / 900000) * 900000); });
+  }
   function wallStr(p) { return p ? dateOf(p) + ' ' + pad(p.h) + ':' + pad(p.mi) : ''; }
 
   function sleepFromJson(s) {
@@ -156,10 +180,12 @@
 
   /**
    * 1 ファイルを読んで raw にためる。形が違えば例外（呼び出し側でファイルごとの読めなかった理由にする）
+   * @param {number} [time] 書き出しの日時（ファイルの更新日時。分からなければ無し）
    * @returns {number} 読めた記録の数
    */
-  function parseInto(raw, kind, text) {
-    var n = 0;
+  function parseInto(raw, kind, text, time) {
+    var n = 0, t = 0;
+    if (time > 0) { t = raw.times.indexOf(time); if (t < 0) t = raw.times.length < 65536 ? raw.times.push(time) - 1 : 0; }
     var json = function () { var a = JSON.parse(text); if (!Array.isArray(a)) { var err = new Error('形が違います（配列ではありません）'); err.code = 'notArray'; throw err; } return a; };
     switch (kind) {
       case 'sleep-json':
@@ -185,7 +211,9 @@
         parseCsv(text).forEach(function (r) {
           var p = parseAny(r.timestamp), v = num(r.overall_score);
           if (!p || v == null) return;
-          raw.score.push({ id: r.sleep_log_entry_id ? String(r.sleep_log_entry_id) : null, date: dateOf(p), value: v });
+          var id = r.sleep_log_entry_id ? String(r.sleep_log_entry_id) : null, key = id + '|' + r.timestamp;
+          raw.score.delete(key);   // 2 回分の書き出しにある同じ記録は、後で読んだ方だけ（並びも後ろ）
+          raw.score.set(key, { id: id, date: dateOf(p), value: v });
           n++;
         });
         break;
@@ -194,7 +222,7 @@
         json().forEach(function (e) {
           var p = e && parseUs(e.dateTime), v = e && num(e.value);
           if (!p || v == null) return;
-          addBucket(raw.steps.json.utc, wallMs(p), v); n++;
+          putMinute(raw, raw.steps.json.utc, wallMs(p), v, t); n++;
         });
         break;
       case 'steps-csv':
@@ -202,7 +230,7 @@
           var p = parseAny(r.timestamp), v = num(r.steps);
           if (!p || v == null) return;
           var u = utcMsOf(p);
-          if (u != null) addBucket(raw.steps.csv.utc, u, v); else addBucket(raw.steps.csv.wall, wallMs(p), v);
+          if (u != null) putMinute(raw, raw.steps.csv.utc, u, v, t); else putMinute(raw, raw.steps.csv.wall, wallMs(p), v, t);
           n++;
         });
         break;
@@ -262,7 +290,7 @@
 
   /**
    * 読むファイルの一覧を順に読む。ファイルは端末の中で読むだけで、どこにも送らない
-   * @param {Array<{path:string, size?:number, read:function():Promise<string>}>} sources
+   * @param {Array<{path:string, size?:number, time?:number, read:function():Promise<string>}>} sources
    * @param {function({done:number,total:number,path:string})} [onProgress]
    * @param {object} [raw] 足していくときの前回の raw
    * @returns {Promise<{raw:object, errors:Array<{path:string,message:string}>, skipped:number, total:number}>}
@@ -283,7 +311,7 @@
     return picked.reduce(function (p, it) {
       return p.then(function () {
         return Promise.resolve().then(function () { return it.s.read(); })
-          .then(function (text) { parseInto(raw, it.kind, text); })
+          .then(function (text) { parseInto(raw, it.kind, text, it.s.time); })
           .catch(function (e) { errors.push({ path: it.s.path, message: e && e.message ? e.message : String(e), code: e && e.code, arg: e && e.arg }); })
           .then(function () { done++; if (onProgress) onProgress({ done: done, total: picked.length, path: it.s.path }); });
       });
@@ -311,8 +339,8 @@
     // 歩数: JSON と CSV を別々に日ごとに足し、同じ日があれば比べる（食い違いは内訳に出す）。両方あれば JSON を使う
     function stepsByDay(src) {
       var m = new Map();
-      src.utc.forEach(function (v, k) { var d = dateOfMs(shift(k * 900000)); m.set(d, (m.get(d) || 0) + v); });
-      src.wall.forEach(function (v, k) { var d = dateOfMs(k * 900000); m.set(d, (m.get(d) || 0) + v); });
+      eachQuarter(src.utc, function (v, ms) { var d = dateOfMs(shift(ms)); m.set(d, (m.get(d) || 0) + v); });
+      eachQuarter(src.wall, function (v, ms) { var d = dateOfMs(ms); m.set(d, (m.get(d) || 0) + v); });
       return m;
     }
     var sj = stepsByDay(raw.steps.json), sc = stepsByDay(raw.steps.csv);
@@ -395,7 +423,7 @@
         tz: tz, from: list.length ? list[0].date : null, to: list.length ? list[list.length - 1].date : null, dayCount: list.length,
         counts: { steps: count('steps'), sleep: count('sleepMin'), score: count('score'), rhr: count('rhr'), weight: count('weight'), exercise: exercises.length },
         sources: { stepsJson: sj.size, stepsCsv: sc.size, sleepJson: sleepSrc.json, sleepCsv: sleepSrc.csv, rhrJson: raw.rhr.json.size, rhrCsv: raw.rhr.csv.size,
-          scoreLinked: scoreLinked, scoreTotal: raw.score.length },
+          scoreLinked: scoreLinked, scoreTotal: raw.score.size },
         stepCompare: stepCompare, weightUnit: unitInfo, files: Object.assign({}, raw.files),
       },
     };

@@ -583,3 +583,27 @@ test('rangeSummary: 期間に当たる日が 0（記録の前・後）と、始�
     if (reversed) assert.equal(C.monthInRange(2026, 9, from, to), false);   // 同じ月の中の逆でも、マスに枠を出さない
   }
 });
+
+test('歩数: 2 回分の書き出しを一緒に開いても、同じ時刻は 1 回だけ数える', async () => {
+  const js = (...v) => JSON.stringify(v.map(([t, n]) => ({ dateTime: '02/01/26 ' + t, value: String(n) })));
+  const csv = (...v) => 'timestamp,steps\n' + v.map(([t, n]) => `2026-02-01T${t},${n}\n`).join('');
+  const day = async (list) => { const r = await C.importSources(list.map(([p, text, time]) => ({ path: p, size: text.length, time, read: () => Promise.resolve(text) }))); return C.aggregate(r.raw, { tz: 'UTC' }).days[0].steps; };
+  const one = js(['01:00:00', 30], ['01:01:00', 40]), two = js(['01:00:00', 30], ['01:01:00', 40], ['01:02:00', 5]);
+  assert.equal(await day([['old/steps-2026-02-01.json', one], ['new/steps-2026-02-01.json', two]]), 75);
+  assert.equal(await day([['old/steps_2026-02-01.csv', csv(['01:00:00Z', 30])], ['new/steps_2026-02-01.csv', csv(['01:00:00Z', 30], ['01:00:30Z', 7])]]), 37);   // 分の途中の時刻
+  assert.equal(await day([['old/steps_2026-02-01.csv', csv(['01:00:00', 30])], ['new/steps_2026-02-01.csv', csv(['01:00:00', 30])]]), 30);   // 時差の書きが無い時刻
+  // 値が違う時は新しい書き出し。読む順（パスの順）には依らない。分からなければ大きい方
+  const a = js(['01:00:00', 50]), b = js(['01:00:00', 9]);
+  assert.equal(await day([['a/steps-2026-02-01.json', a, 1000], ['b/steps-2026-02-01.json', b, 2000]]), 9);
+  assert.equal(await day([['a/steps-2026-02-01.json', b, 2000], ['b/steps-2026-02-01.json', a, 1000]]), 9);
+  assert.equal(await day([['a/steps-2026-02-01.json', a], ['b/steps-2026-02-01.json', b]]), 50);
+  assert.equal(await day([['a/steps-2026-02-01.json', b, 1000], ['b/steps-2026-02-01.json', a, 1000]]), 50);
+});
+
+test('睡眠スコア: 2 回分の書き出しを一緒に開いても、同じ記録は 1 件と数える', async () => {
+  const text = 'sleep_log_entry_id,timestamp,overall_score\n1,2026-01-11T06:30:00Z,81\n2,2026-01-12T06:30:00Z,70\n';
+  const f = (dir, t) => ({ path: dir + '/sleep_score.csv', text: t });
+  const res = await load([f('a', text), f('b', text.replace('70', '71'))], { tz: 'UTC' });
+  assert.equal(res.summary.sources.scoreTotal, 2);
+  assert.deepEqual(res.days.map((d) => d.score), [81, 71]);
+});
